@@ -2,6 +2,7 @@
 
 **Date:** 2026-06-23
 **Status:** Accepted
+**Amended:** 2026-12-17 (said-next 0.3.0: the process is a file `CLAUDE.md` imports)
 **Class:** System (portable across Next.js SSR web projects)
 
 ## Problem
@@ -75,6 +76,29 @@ app/<route>/page.tsx  →  features/<name>/*  →  lib/* (utils, services)  → 
 ```
 
 Lower layers never import upward. **Features never import another feature's internals** - share via `components/`, `lib/`, or dependency injection (ADR-NEXT-S05). Routes stay sideways-independent; cross-feature code goes up into `components/`/`lib/`.
+
+## The process is a file the instructions import
+
+The repo's development process (how work is planned, built, checked and closed) is not written into `CLAUDE.md`. It lives in one file, `docs/process-<id>.md`, which `CLAUDE.md` imports from its `## Process` section. The starter ships `docs/process-said.md` and leaves the import line as a TODO, `<!--TODO: @docs/process-<id>.md-->`; a repo built from it writes the live line of the process it runs.
+
+- **The section.** `## Process` names the process in words and holds at most one live import line, `@docs/process-<id>.md`. It sits after `## Earned rules`.
+- **Switching it off.** The import is put in an HTML comment, `<!-- @docs/process-<id>.md -->`; Claude Code does not expand an import inside one. That is a checked fact, not a documented one; the starter's `upgrade/import-off-check.sh` checks it. If the comment ever expands, the import goes in a code span instead (`` `@docs/process-<id>.md` ``), which is documented as not expanded.
+- **Changing it.** Write `docs/process-<other>.md`, then point the import line at it and change the section's first line. The old file may stay in the repo, not imported.
+- **What a process file holds:**
+  - the process id and the skills or agents that run it;
+  - where the plan lives;
+  - the unit of work and its templates;
+  - the path of a unit;
+  - who commits, when, and where;
+  - what closes a unit;
+  - its own rules, in a `## Process rules` section, one line each under an `R-PROCESS-*` id
+  - the precedence: Hard constraints, then earned rules, then the process's rules and the QA contract, then conventions and rule files, then the plan, then the specs.
+- **What a process file must not hold:**
+  - a stack gate (those stay in `CLAUDE.md` and the QA checklist);
+  - an earned rule (those stay in `CLAUDE.md`);
+  - anything a script parses.
+- **What stays in `CLAUDE.md`**, whatever the process: `## Lane` and `## Earned rules`, because the engine's scripts read them there and do not follow imports; the stack's commands, references and gates; and the project part with `## Hard constraints`.
+- **The file is the repo's own.** A starter or plugin ships one only as a starting copy; the repo edits it. No said skill reads `## Process`; the skills run on a repo whatever it says.
 
 ## Out of scope (project concerns, not this STARTER ADR)
 

@@ -347,7 +347,6 @@ Applies equally to magic strings - error keys, env-var names, route prefixes.
 - **No `any`** - use `unknown` and narrow.
 - **No `../../` across features** - use `@/`.
 - **No root-level dump-all `types.ts`** - types belong in the owning feature.
-- **No commits without explicit user request.**
 
 ---
 

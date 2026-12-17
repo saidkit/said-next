@@ -1,8 +1,19 @@
 # Changelog — said-next
 
-The releases of this Next.js SAID starter, newest first. A cloned project records
-which release it is based on in its `## Lane` block (`SAID.version:`, the line under `SAID.lane:`);
-this file says what each release is.
+The releases of this Next.js SAID starter, newest first. A cloned project records which release it is based on in its `## Lane` block (`SAID.starter:`, beside `SAID.version:` for the said plugin); this file says what each release is.
+
+## said-next@0.3.0 - 2026-12-17
+
+Playbook: `upgrade/said-next-0.3.0.md` (rollout `said-next-0.3.0`).
+
+- ADR-NEXT-S01, a new section "The process is a file the instructions import": the repo's process lives in `docs/process-<id>.md`, imported by the one live line of a `## Process` section after `## Earned rules`; it says what a process file holds and must not hold, and what stays in `CLAUDE.md` whatever the process. Its header gains an `**Amended:**` line.
+- `docs/process-said.md` (new), the starter's default process, the same file every SAID starter ships: the per-change loop, the SAID workflow, a `## Feature organization` section and the Task Log Rules, with its own rules in a `## Process rules` section (`R-PROCESS-UNIT`, `R-PROCESS-DONE`, `R-PROCESS-COMMIT`); `CLAUDE.md` does not copy them, and the engine's scripts do not read them.
+- `CLAUDE.md`: `## Workflow Process`, `## SAID workflow` and `## Task Log Rules` move to `docs/process-said.md`, which replaces them as a whole: their said-next-only lines (the Spec TOC line, the `### Implementation` sentence, the Fix sections line, the Test step's commands) are dropped, not moved; the `## Lane` prose becomes the one line "SAID lane definition. Every path below is relative to this lane's root."; the feature rows of Implementation References, Context Loading and the Navigation Map, the task-log words of Quality Gates and the commit-policy reminder are removed, and the process's `## Feature organization` says what the feature rows said; File Structure is a nested list with the `process-<id>.md` and `features/` lines in place of the box-drawing tree; Significant ADRs takes the shorter intro and the "SAID shortname" column; Claude Code Reminders gains the process-rules line and "**UI change**: smoke a UI-affecting change in `make dev`" (the old Test step held it); the heading `## Earned rules` gains the line "Full context in linked ADR or files:"; a `## Process` section holds the import, which the starter ships as the TODO comment `<!--TODO: @docs/process-<id>.md-->` for the repo to fill; a `## Hard constraints` section is added at the end; the middle dots of two lines become commas.
+- ADR-NEXT-S11, the release procedure (new): the tag `said-next-v<semver>`, the landing branch `master`, who pushes, when a release is done, and the steps; `CLAUDE.md` names it in a new `R-RELEASE-01` line. The ADR index and the README list it; the README's ADR list also names versions and upgrades.
+- The commit policy changes: the session commits each task to the feature branch when it closes green, the default branch moves only by a release (the process's rule `R-PROCESS-COMMIT`). `CLAUDE.md` § Earned rules names it in an `R-COMMIT-01` line; a project overrides the policy by rewriting that line. The per-change loop drops its step "Wait - Get approval before coding". The line "No commits without explicit user request." leaves `docs/conventions.md`. The Act and Inspect lines of the process say when each gate runs: `/said:review-ux` at each task's close, the Inspect gates once every task is Done.
+- README: the `process-<id>.md` line in the documentation list.
+- `upgrade/import-off-check.sh` (new): checks on a signed-in Claude Code that the live import expands and its off forms (an HTML comment, a code span) do not (ADR-NEXT-S01); it exits non-zero when either fails, the live control included.
+- `upgrade/said-next-0.3.0.md`: the playbook for a lane on 0.2.0, checks C1-C4.
 
 ## said-next@0.2.0 - 2026-11-22
 

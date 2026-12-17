@@ -19,6 +19,7 @@ All ADRs here are **STARTER ADRs** (`ADR-NEXT-S0x`) - cross-cutting decisions
 | ADR-NEXT-S08-client-shared-state.md       | Manage genuinely-client state (theme, session-for-UI, providers) under RSC                      |
 | ADR-NEXT-S09-error-handling.md            | Handle failures (`error.tsx` / `not-found.tsx` / Server Action returns; the error-island model) |
 | ADR-NEXT-S10-deployment.md                | Build + ship to production (standalone container, CI-gated build, env seam, ISR runtime)        |
+| ADR-NEXT-S11-release-procedure.md         | Release this repo: tag, landing branch, push, done                                              |
 
 ## Index
 
@@ -34,6 +35,7 @@ All ADRs here are **STARTER ADRs** (`ADR-NEXT-S0x`) - cross-cutting decisions
 | ADR-NEXT-S08-client-shared-state.md       | Client & shared state (residue-tiering; server-seeded providers; no global store, no client cache)        |
 | ADR-NEXT-S09-error-handling.md            | Error handling (RSC containment layers: `error.tsx` / `global-error` / `not-found`, expected-as-values)   |
 | ADR-NEXT-S10-deployment.md                | Deployment (standalone container built in CI; fail-closed `make` gates; env boot-validation; ISR runtime) |
+| ADR-NEXT-S11-release-procedure.md         | Release procedure                                                                                         |
 
 ### Relationships
 
