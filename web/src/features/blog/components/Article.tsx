@@ -18,7 +18,12 @@ export function Article({ post }: { post: Post }) {
       {post.bodyFormat === "mdx" ? (
         <MDXRemote
           source={post.body}
-          options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }}
+          options={{
+            // Posts are files of this repo, so `{expressions}` and props work; by default they are
+            // dropped without a word. Dangerous globals stay blocked. Text from strangers: remove this.
+            blockJS: false,
+            mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] },
+          }}
         />
       ) : (
         <div className="cms-content" dangerouslySetInnerHTML={{ __html: post.body }} />
