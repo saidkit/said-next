@@ -2,6 +2,29 @@
 
 The releases of this Next.js SAID starter, newest first. A cloned project records which release it is based on in its `## Lane` block (`SAID.starter:`, beside `SAID.version:` for the said plugin); this file says what each release is.
 
+## said-next@0.4.0 - 2026-12-27
+
+Playbook: `upgrade/said-next-0.4.0.md` (rollout `said-next-0.4.0`, read-only checks C1-C6). It needs said 1.0.1 or later; walk the plugin's own playbooks `said-1.0.0` and `said-1.0.1` first.
+
+- `CLAUDE.md`: `SAID.version: said@1.0.1`. `SAID.reviewers:` is `[web-ux]`: the plugin no longer ships the Checker `completeness`.
+- `CLAUDE.md`: the comment under `## Process` no longer offers to switch the process off. The starter still ships the import as a TODO; a project replaces it with the live line at setup (`/said:setup --fix`). Until then `/said:setup` reports a BLOCKER, in a fresh copy of this starter too.
+- `CLAUDE.md`: the shortname table no longer names `/said:debrief` or a task's `Refs:`.
+- `README.md`: the `process-<id>.md` line says that a project replaces the shipped TODO at setup.
+- `README.md`: "After cloning" has a step that switches the process on.
+- `docs/features/template.md`: the short spec. Purpose, Non-goals, Sources, Requirements, each requirement with its acceptance lines; the hints name what a Next.js feature shows (a route and how it renders, its states, a route handler, a content file).
+- `docs/features/template-tasks.md`: the short task. An outcome title, Status, Covers, Why, Decisions, Acceptance, then Fix and Notes at the close. A held task carries its question with the options, and an answer lifts only the question it names.
+- `docs/features/README.md`: the `/said:add-task` line takes a lane and no priority; the line on `docs/screens/` is gone, a folder this starter does not have.
+- `docs/process-said.md`: the file every SAID starter ships now. The screens are reviewed once a feature, before `/said:review-qa`; a held task built ahead is committed when its checks pass, and again at its close.
+- `docs/ux/feature-ux-rules.md`: the `completeness` section is gone; a missing header line is a remark, no HALT; the Checker writes one verdict a feature. The seven rules and the token do not change.
+- `docs/ux/feature-ux-grammar.md`: the parts that served `completeness` are gone (the trust tiers, `oracle-containers:`). `/said:uxtoc` reads the rest as before.
+- `docs/ux/feature-ux-checklist.md`: the review runs once a feature; a section "Reference screens", empty in the starter.
+- `docs/ux/README.md`, `docs/qa/feature-qa-checklist.md`: no `Refs`, no `Reading list`; `/said:review-qa` runs the lane's command once a feature.
+- ADR-NEXT-S01: `## Process` holds one live import line, no longer "at most one"; the item on switching the process off is now about the TODO the starter ships. Of the said skills only `/said:setup` checks the section; `/said:impl`, `/said:said` and `/said:debrief` read the commit rule there when `R-COMMIT-01` points to it, and commit nothing when no process is on.
+- ADR-NEXT-S04: the stamp rule is stated in words, where it named a record that only the plugin's own repo holds.
+- `upgrade/said-next-0.4.0.md`: the playbook for a lane on 0.3.0, checks C1-C6.
+- The playbook 0.3.0 stays as released. Where it says that a lane can switch its process off, or that no said skill reads `## Process`, this release replaces it.
+- Nothing under `web/` or `server/` changed.
+
 ## said-next@0.3.0 - 2026-12-17
 
 Playbook: `upgrade/said-next-0.3.0.md` (rollout `said-next-0.3.0`).
