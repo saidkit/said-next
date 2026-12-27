@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { submitContact } from "../server/submit";
-import type { ContactState } from "../types";
+import type { ContactState } from "../types/contact.types";
 
 const initial: ContactState = { ok: true };
 

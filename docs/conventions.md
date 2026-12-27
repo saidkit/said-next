@@ -1,6 +1,6 @@
-# NextJs Frontend Code Conventions - said-nextjs
+# Next.js code conventions - said-next
 
-How to write code in this starter. **Patterns + copyable examples** - verify against the actual files before acting; this doc describes intent, not current state.
+How to write code in this starter. **Patterns + copyable examples** - verify against the actual files before acting; this doc describes intent, not current state. Paths start at the repo root; the app lives in `web/`, and `@/` means `web/src/`.
 
 ## Core Philosophy
 
@@ -17,20 +17,22 @@ How to write code in this starter. **Patterns + copyable examples** - verify aga
 | Framework  | Next.js 16 (App Router) + React 19.2 - server-first, Turbopack, `output: "standalone"`                  |
 | Language   | TypeScript (strict)                                                                                     |
 | Styling    | a single explicit styling layer - project's choice (Tailwind, a vendored DS, CSS Modules…); never two   |
-| Content    | file-based **MDX** under `content/`, read by a `src/lib/` loader                                        |
+| Content    | file-based **MDX** under `web/content/`, read by the adapter in `web/src/lib/cms/`                          |
 | Validation | Zod (runtime + compile-time)                                                                            |
 | Lint       | ESLint (flat config)                                                                                    |
+| Tests      | Vitest, `*.test.ts` beside the code                                                                     |
+| Node       | 22.13 or later in 22, or 24 and up (`engines` in `web/package.json`)                                    |
 | Commands   | `make` facade → `package.json` scripts (see **Quality gates**)                                          |
 
 ---
 
 ## Feature Structure
 
-Routes under `src/app/` are **thin** - `page.tsx` resolves deps and **calls a feature** or compose from feature components.
-Every feature lives in `src/features/<name>/` (feature structure: **ADR-NEXT-S03**):
+Routes under `web/src/app/` are **thin** - `page.tsx` resolves deps and **calls a feature** or compose from feature components.
+Every feature lives in `web/src/features/<name>/` (feature structure: **ADR-NEXT-S03**):
 
 ```
-src/features/<name>/
+web/src/features/<name>/
 ├── components/   # Feature-scoped UI (PascalCase.tsx) - RSC unless interactive
 ├── hooks/        # Client hooks (use<Name>.ts) - "use client", state/effects
 ├── server/       # Server-only logic: data resolution, service calls (RSC)
@@ -38,10 +40,10 @@ src/features/<name>/
 └── index.ts      # Public API re-exports (optional)
 ```
 
-Only `components/` is expected in every feature; the rest are added when needed. There is **no SPA `screens/` or `store/`** - route targets are `src/app/<route>/page.tsx`; client state is local or URL-driven (see the decision tree).
+Only `components/` is expected in every feature; the rest are added when needed. There is **no SPA `screens/` or `store/`** - route targets are `web/src/app/<route>/page.tsx`; client state is local or URL-driven (see the decision tree).
 
-- Routes call features; **features never import another feature's internals** - share via `src/components/`, `src/lib/`, or dependency injection (**ADR-NEXT-S05**).
-- Shared cross-feature UI in `src/components/`; shared utilities + **service modules** (external systems behind a contract, ADR-NEXT-S06) in `src/lib/` (imported as `@/lib/*`).
+- Routes call features; **features never import another feature's internals** - share via `web/src/components/`, `web/src/lib/`, or dependency injection (**ADR-NEXT-S05**).
+- Shared cross-feature UI in `web/src/components/` (made with the first shared component); shared utilities + **service modules** (external systems behind a contract, ADR-NEXT-S06) in `web/src/lib/` (imported as `@/lib/*`).
 
 Canonical structure: [`adr/ADR-NEXT-S01-repository-structure.md`](adr/ADR-NEXT-S01-repository-structure.md).
 
@@ -63,21 +65,21 @@ Failing test: a single function/object whose existence is governed by another fi
 
 See **ADR-NEXT-S06**. Short version:
 
-> Any external system (CMS, scheduler, analytics, search) is wrapped behind a **typed contract** in `src/lib/<service>/` and consumed through that interface - features depend on the contract, not the vendor SDK. Swapping the backing implementation is a localized change.
+> Any external system (CMS, scheduler, analytics, search) is wrapped behind a **typed contract** in `web/src/lib/<service>/` and consumed through that interface - features depend on the contract, not the vendor SDK. Swapping the backing implementation is a localized change.
 
-- NOT: `getAllPosts(): Promise<Post[]>` contract; MDX adapter today, CMS adapter tomorrow, callers unchanged.
-- YES: `import { createClient } from "@some/cms-sdk"` inside a route or component.
+- YES: the `CmsClient` contract from `@/lib/cms`, obtained with `createCmsClient()`; MDX adapter today, WordPress tomorrow, callers unchanged.
+- NOT: `import { createClient } from "@some/cms-sdk"` inside a route or component.
 
 ### File naming
 
 | Type         | Convention                  | Example                    |
 |--------------|-----------------------------|----------------------------|
-| Components   | `PascalCase.tsx`            | `Hero.tsx`, `PostCard.tsx` |
+| Components   | `PascalCase.tsx`            | `Article.tsx`, `PostList.tsx` |
 | Client hooks | `use<Name>.ts`              | `useScrollSpy.ts`          |
 | Server logic | `kebab-case.ts`             | `load-posts.ts`            |
-| Types        | `<name>.types.ts`           | `post.types.ts`            |
-| Utilities    | `kebab-case.ts`             | `format-date.ts`           |
-| Tests        | co-located `<name>.test.ts` | `format-date.test.ts`      |
+| Types        | `<name>.types.ts`           | `contact.types.ts`         |
+| Utilities    | `kebab-case.ts`             | `json-ld.ts`               |
+| Tests        | co-located `<name>.test.ts` | `json-ld.test.ts`          |
 
 ### Cross-feature import rules
 
@@ -91,27 +93,32 @@ See **ADR-NEXT-S06**. Short version:
 **Default to Server Components; fetch on the server.** Server components fetch data directly - no client API layer - and pass it down as props.
 
 ```tsx
-// app/blog/page.tsx - async RSC: fetch on the server, pass props down
-import { loadPosts } from "@/features/blog/server/load-posts"
-import { PostList } from "@/features/blog/components/PostList"
+// web/src/app/blog/page.tsx - async RSC: fetch on the server, pass props down
+import { Pager, PostList, loadPostPage } from "@/features/blog"
 
-export default async function BlogPage() {
-  const posts = await loadPosts()      // runs on the server only
-  return <PostList posts={posts} />    // PostList receives props; it does not fetch
+export default async function BlogIndexPage() {
+  const { items, pageCount } = await loadPostPage(1)   // runs on the server only
+  return (
+    <section>
+      <h1>Blog</h1>
+      <PostList posts={items} />                       {/* receives props; it does not fetch */}
+      <Pager page={1} pageCount={pageCount} />
+    </section>
+  )
 }
 ```
 
 `"use client"` only where it **earns it** - event handlers, stateful hooks, browser APIs, or client-only libraries:
 
 ```tsx
-// features/blog/components/ArticleShell.tsx - a client island
+// web/src/features/contact/components/ContactForm.tsx - a client island (shortened)
 "use client"
-import { useState } from "react"
+import { useActionState } from "react"
+import { submitContact } from "../server/submit"
 
-export function ArticleShell({ children }: { children: React.ReactNode }) {
-  const [progress, setProgress] = useState(0)   // scroll-spy state lives here
-  // ... reading-progress handlers
-  return <article>{children}</article>
+export function ContactForm() {
+  const [state, action, pending] = useActionState(submitContact, { ok: true })
+  // ... the form: action={action}, and the messages from state
 }
 ```
 
@@ -126,11 +133,11 @@ export function ArticleShell({ children }: { children: React.ReactNode }) {
 Fetch in Server Components or feature `server/` modules. Deduplicate per-request work with React `cache()`:
 
 ```ts
-// features/blog/server/load-posts.ts
+// web/src/features/blog/server/load-posts.ts (listAllPosts, in the same file, reads every page)
 import { cache } from "react"
-import { getAllPosts } from "@/lib/content"          // service-module contract
+import { createCmsClient } from "@/lib/cms"          // service-module contract
 
-export const loadPosts = cache(async () => getAllPosts())
+export const loadPosts = cache(async () => listAllPosts(await createCmsClient()))
 // Called from multiple server components in one request → runs once.
 ```
 
@@ -153,17 +160,24 @@ await fetch(url, { cache: "no-store" })              // always dynamic (uncached
 A content/marketing site is mostly read-only; for the occasional form, use **Server Actions + Zod** - no client API layer:
 
 ```ts
-// features/contact/server/submit.ts
+// web/src/features/contact/server/submit.ts (shortened)
 "use server"
 import { z } from "zod"
+import type { ContactState } from "../types/contact.types"
 
-const Schema = z.object({ email: z.string().email(), message: z.string().min(1) })
+const Schema = z.object({
+  email: z.email("Enter a valid email."),
+  message: z.string().min(1, "Message can't be empty."),
+})
 
-export async function submitContact(prevState: unknown, formData: FormData) {
+export async function submitContact(_prev: ContactState, formData: FormData): Promise<ContactState> {
   const parsed = Schema.safeParse(Object.fromEntries(formData))
-  if (!parsed.success) return { ok: false, errors: parsed.error.flatten() }
-  await sendToService(parsed.data)        // service-module contract (ADR-NEXT-S06)
-  return { ok: true }
+  if (!parsed.success) {
+    const f = z.flattenError(parsed.error).fieldErrors
+    return { ok: false, message: "Check the highlighted fields.", errors: { email: f.email?.[0], message: f.message?.[0] } }
+  }
+  // the project hands parsed.data to a service module here (ADR-NEXT-S06)
+  return { ok: true, message: "Thanks — we'll be in touch." }
 }
 ```
 
@@ -180,18 +194,19 @@ Default to **static**; opt into freshness deliberately. Decision:
 | Content kind | Posture | How |
 |---|---|---|
 | Owned, build-time (marketing pages) | **SSG** | default; `export const dynamic = "force-static"` to assert it |
-| External / CMS-backed | **ISR** | `export const revalidate = N` + on-demand `revalidatePath` |
+| External / CMS-backed | **ISR** | `export const revalidate = N` (+ on-demand `revalidatePath` from a route the project adds) |
 | Genuinely per-request | **SSR / dynamic** | `export const dynamic = "force-dynamic"`, or `await cookies()` / `await headers()` (async - await them) |
 
-**Full rendering + SEO contract:** [ADR-NEXT-S07](adr/ADR-NEXT-S07-rendering-performance-seo.md) - static-first posture, the `post.seo` seam on the S04 content contract, source adapters, progressive loading.
+**Full rendering + SEO contract:** [ADR-NEXT-S07](adr/ADR-NEXT-S07-rendering-performance-seo.md) - static-first posture, the `post.seo` seam on the ADR-NEXT-S06 content contract, source adapters, progressive loading.
 
 Dynamic route segments enumerate their params at build:
 
 ```ts
-// app/blog/[slug]/page.tsx
+// web/src/app/blog/[slug]/page.tsx
+import { loadSlugs } from "@/features/blog"
+
 export async function generateStaticParams() {
-  const posts = await loadPosts()
-  return posts.map((p) => ({ slug: p.slug }))
+  return (await loadSlugs()).map((slug) => ({ slug }))
 }
 export const revalidate = 3600   // ISR for new/edited posts
 ```
@@ -200,17 +215,18 @@ export const revalidate = 3600   // ISR for new/edited posts
 
 ## Routing, metadata & boundaries
 
-- **Routes are file-based folders** under `src/app/`; add a route = add a folder + `page.tsx`.
+- **Routes are file-based folders** under `web/src/app/`; add a route = add a folder + `page.tsx`.
 - **Metadata** via `generateMetadata` (dynamic) or a static `metadata` export; set `metadataBase` in the root layout.
 - **Boundaries are files**, not wrappers: `loading.tsx` (Suspense fallback), `error.tsx` (`"use client"` error boundary), `not-found.tsx` (404). One per route segment as needed. Full error contract - containment layers, expected-vs-uncaught, islands: [ADR-NEXT-S09](adr/ADR-NEXT-S09-error-handling.md).
 
 ```tsx
-// app/blog/[slug]/page.tsx
+// web/src/app/blog/[slug]/page.tsx (shortened)
 import { notFound } from "next/navigation"
+import { Article, loadPost } from "@/features/blog"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const post = await loadPost((await params).slug)
-  return post ? { title: post.title, description: post.excerpt } : {}
+  return post ? { title: post.seo.title, description: post.seo.description } : {}
 }
 
 export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -224,24 +240,21 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
 ## File-based content (MDX)
 
-Content lives under `content/`, read by a `src/lib/` loader - never inlined in routes:
+Content lives under `web/content/`, read by the MDX adapter `web/src/lib/cms/mdx.ts` - never inlined in routes. The adapter implements the `CmsClient` contract, so its callers do not know where a post came from:
 
 ```ts
-// lib/content/mdx.ts - the loader behind the content contract
-import { readFile, readdir } from "node:fs/promises"
+// web/src/lib/cms/mdx.ts (shortened)
 import matter from "gray-matter"
+import type { CmsClient, ListParams, ListResult, Post, PostSummary } from "./cms-client"
 
-export async function getAllPosts(): Promise<Post[]> {
-  const files = await readdir("content/blog")
-  const posts = await Promise.all(files.map(async (f) => {
-    const { data, content } = matter(await readFile(`content/blog/${f}`, "utf8"))
-    return { slug: f.replace(/\.mdx$/, ""), ...data, body: content } as Post
-  }))
-  return posts.sort((a, b) => +new Date(b.date) - +new Date(a.date))
+export class MdxClient implements CmsClient {
+  async listPosts(params: ListParams = {}): Promise<ListResult<PostSummary>> { /* read content/blog/, newest first */ }
+  async getPost(slug: string): Promise<Post | null> { /* matter(raw): frontmatter → Post + post.seo */ }
+  async listSlugs(): Promise<string[]> { /* file names without the extension */ }
 }
 ```
 
-Keep the loader behind the **service-module contract** (ADR-NEXT-S06) so a CMS adapter can replace MDX without touching callers.
+Features reach it only through the factory, `createCmsClient()` (ADR-NEXT-S06), so a CMS adapter can replace MDX without touching callers.
 
 ---
 
@@ -249,7 +262,7 @@ Keep the loader behind the **service-module contract** (ADR-NEXT-S06) so a CMS a
 
 1. **Server data** → fetch in a Server Component / `server/` module; dedup with `cache()`.
 2. **Mutations** → Server Actions (or route handlers) + Zod.
-3. **URL-driven state** (filters, tabs, pagination) → `searchParams` - async (`await` in Server Components; unwrap with `use()` in Client Components).
+3. **URL-driven state** (filters, tabs) → `searchParams` - async (`await` in Server Components; unwrap with `use()` in Client Components). Reading it makes the page render per request, so the pages of a static list are a path instead: `/blog/page/2`.
 4. **Local interactivity** (single client component) → `"use client"` + `useState` / `useReducer`.
 5. **Cross-component client state** → lift to a client provider **only when shared**; no global store by default.
 
@@ -311,13 +324,12 @@ import { cache } from "react"
 // 2. External packages
 import { z } from "zod"
 // 3. Project aliases (@/ - alphabetical by path)
-import { getAllPosts } from "@/lib/content"
-import type { Post } from "@/features/blog/types/post.types"
+import { createCmsClient, type Post } from "@/lib/cms"
 // 4. Feature-local (relative within own feature)
-import { PostCard } from "./PostCard"
+import { PostList } from "./PostList"
 ```
 
-- Path alias `@/*` → `src/*`. Cross-directory imports use `@/`; within a feature use relative.
+- Path alias `@/*` → `web/src/*`. Cross-directory imports use `@/`; within a feature use relative.
 - Never use `../../` to reach another feature, `lib`, or route folder.
 
 ---
@@ -328,7 +340,8 @@ Numeric or string knobs that recur across the codebase live as named exports, no
 
 **Rule:** if a literal appears at more than one call site **and** means *the same idea* at each, give it a named export. Litmus: *if the value changed, would I update more than one file?* Yes → extract; no → leave inline.
 
-- YES: `REVALIDATE_SECONDS = 3600` shared by every ISR route → one export.
+- YES: a page size used by a loader and by its pager → one export.
+- NOT: `export const revalidate = 3600` in a route → Next reads it from the file and needs the literal there.
 - YES: Status enum tuples (`POST_STATUSES`) in `types.ts`, consumed by schema + UI.
 - NOT: `setTimeout(fn, 200)` once in a single component → keep inline; not recurring.
 
@@ -352,17 +365,18 @@ Applies equally to magic strings - error keys, env-var names, route prefixes.
 
 ## Testing
 
-Vitest for unit tests, co-located with source (`<name>.test.ts`) - add the first tests alongside the first non-trivial pure function or service contract (e.g. the MDX loader's frontmatter parsing, a CMS contract adapter). Prefer testing **pure functions and service contracts** over rendering.
+Vitest, co-located with source (`<name>.test.ts`). `make test` runs all, `make test-one K=<name pattern>` runs the matching ones. Prefer testing **pure functions and service contracts** over rendering. Examples to copy, all under `web/src/`:
+
+- `lib/cms/mdx.test.ts` - an adapter against files of its own
+- `lib/cms/wordpress.test.ts` - an adapter against a stand-in for `fetch`
+- `features/blog/server/load-posts.test.ts` - a loader against a fake `CmsClient`
+- `features/contact/server/submit.test.ts` - a Server Action
+- `lib/env.test.ts` - the environment
 
 ```ts
-// lib/content/mdx.test.ts
-import { describe, it, expect } from "vitest"
-import { parseFrontmatter } from "./mdx"
-
-describe("parseFrontmatter", () => {
-  it("extracts title + date", () => {
-    expect(parseFrontmatter("---\ntitle: Hi\n---\n").title).toBe("Hi")
-  })
+// web/src/lib/cms/mdx.test.ts (shortened)
+it("answers null for a slug that does not exist", async () => {
+  expect(await cms.getPost("missing")).toBeNull()
 })
 ```
 
@@ -377,7 +391,7 @@ Before marking a task complete, pass the `applies-to: any` gates in
 make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-TEST → R-GATE-BUILD, fails closed
 ```
 
-`make` is the command facade (→ `package.json` scripts); never inline a package-manager command in the docs. Concrete commands live in the `Makefile`.
+`make` is the command facade (→ `package.json` scripts); never inline a package-manager command in the docs. Concrete commands live in `web/Makefile`; run them in `web/`.
 
 ---
 
@@ -388,7 +402,8 @@ make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-TEST → R-GATE
 - `adr/ADR-NEXT-S03-feature-structure.md` - feature anatomy along the RSC / client boundary
 - `adr/ADR-NEXT-S06-pure-service-modules.md` - external systems behind a contract
 - `adr/ADR-NEXT-S05-dependency-injection.md` - cross-feature wiring via a `Deps` interface
-- `adr/ADR-NEXT-S10-deployment.md` - build / container / CI gates / env seam / ISR runtime
+- `adr/ADR-NEXT-S10-deployment.md` - build / container / gates / env seam / ISR runtime
 - `adr/ADR-NEXT-S07-rendering-performance-seo.md` - rendering posture (SSG/ISR/dynamic) + contract-driven SEO seam
 - `adr/ADR-NEXT-S08-client-shared-state.md` - client-state tiers, server-seeded providers, theme without hydration mismatch
+- `adr/ADR-NEXT-S09-error-handling.md` - containment layers, expected-vs-uncaught errors
 - `vision.md` - architecture overview

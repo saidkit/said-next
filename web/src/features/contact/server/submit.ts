@@ -2,13 +2,13 @@
 
 import { z } from "zod";
 
-import type { ContactState } from "../types";
+import type { ContactState } from "../types/contact.types";
 
 /**
  * Server Action (ADR-NEXT-S09) — **expected** failures (validation) are RETURN
  * VALUES, not throws. The client renders them via `useActionState`. Reserve
  * `throw` (→ error.tsx) for the genuinely unexpected. A `"use server"` file
- * exports only async functions; the result type lives in `../types`.
+ * exports only async functions; the result type lives in `../types/contact.types.ts`.
  */
 const Schema = z.object({
   email: z.email("Enter a valid email."),

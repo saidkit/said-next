@@ -1,9 +1,9 @@
-# Feature QA Checklist (non-UX) — said-nextjs starter
+# Feature QA Checklist (non-UX) — said-next starter
 
-> **Starter-wiring stub.** The non-UX QA contract for the said-nextjs starter:
+> **Starter-wiring stub.** The non-UX QA contract for the said-next starter:
 > project-wide quality gates expressed as `R-GATE-*` rules. Companion to
 > `docs/ux/feature-ux-checklist.md` (visual / interaction / screen-shape rules). Consumed by
-> `/said:review-qa` (Inspect's hygiene gate) and by `make pre-commit` (husky + CI).
+> `/said:review-qa` (Inspect's hygiene gate) and by `make pre-commit`.
 >
 > **This file is the only place gate `verify:` actions live.** `CLAUDE.md` names the
 > `R-GATE-*` IDs and links here; it never inlines the command.
@@ -83,22 +83,16 @@ make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-TEST → R-GATE
 
 ## Enforcement ("always")
 
-Awareness is in `CLAUDE.md` (the `R-GATE-*` names). Enforcement is mechanical — a
-passive pointer is skippable by an agent under long context, so the starter ships:
+Awareness is in `CLAUDE.md` (the `R-GATE-*` names). Two things run the gates:
 
-- **`.husky/pre-commit`** → runs `make pre-commit` on every commit, fails closed.
-  Auto-installed by husky on install (the `prepare` script). Hook body:
-  ```sh
-  #!/bin/sh
-  make pre-commit
-  ```
-- **CI** → one step running `make pre-commit` on every PR.
+- **A task's close** → `make pre-commit`, fails closed.
 - **`/said:review-qa`** → once a feature, runs the lane's `SAID.commands:` line, `make pre-commit`, which holds the four gates.
-  A task's close runs the same command.
+
+The starter ships no git hook and no CI workflow, so nothing runs the gates on a commit or a push. A project that wants that adds a hook or a CI step that runs `make pre-commit`.
 
 ## Optional gates (add as the starter grows)
 
 - **R-GATE-KNIP** → `make knip` — dead-code / unused-export detection.
 
 Each new gate: add the `R-GATE-*` rule here, add a `Makefile` target with the rule
-comment, add it to the `pre-commit` chain, and add its ID to `CLAUDE.md` Quality Gates.
+comment, add it to the `pre-commit` chain, and add its ID to `CLAUDE.md` (Earned rules and Quality Gates).

@@ -1,4 +1,4 @@
-# said-nextjs starter — command facade.
+# said-next starter — command facade.
 #
 # CLAUDE.md and docs/qa/feature-qa-checklist.md reference `make <target>` ONLY.
 # This file is the single place that maps verbs -> package.json scripts (the
@@ -34,10 +34,8 @@ lint: ## R-GATE-LINT — lint clean
 	pnpm run lint
 
 # R-GATE-TYPECHECK — TypeScript compiles clean (strict).  verify: `make typecheck` exits 0.
-#   NOTE: routed straight to tsc; add a "typecheck": "tsc --noEmit" package.json
-#   script to pull this back through the chain (Makefile -> package.json).
 typecheck: ## R-GATE-TYPECHECK — types clean
-	pnpm exec tsc --noEmit
+	pnpm run typecheck
 
 # R-GATE-TEST — every test passes (Vitest, `*.test.ts` beside the code).  verify: `make test` exits 0.
 test: ## R-GATE-TEST — all tests pass
@@ -52,10 +50,10 @@ test-one: ## Re-run the tests whose name matches K=<vitest -t pattern>; nothing 
 build: ## R-GATE-BUILD — production build succeeds
 	pnpm run build
 
-# --- Composite gate (husky / CI entry point) -------------------------------
+# --- Composite gate ---------------------------------------------------------
 # Runs R-GATE-LINT -> R-GATE-TYPECHECK -> R-GATE-TEST -> R-GATE-BUILD in sequence; fails closed.
-# Invoked by .husky/pre-commit and CI; mirrored by /said:review-qa.
-pre-commit: lint typecheck test build ## All gates (husky / CI entry point)
+# Run at every task close and by /said:review-qa; the starter ships no hook and no CI.
+pre-commit: lint typecheck test build ## All gates
 	@echo "OK gates passed: R-GATE-LINT, R-GATE-TYPECHECK, R-GATE-TEST, R-GATE-BUILD"
 
 verify: pre-commit ## Alias for pre-commit
