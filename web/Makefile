@@ -19,7 +19,8 @@ help: ## List targets
 dev: ## Start the Next.js dev server
 	pnpm run dev
 
-start: ## Serve the production build
+# The standalone server, as in the image; `next start` does not work with `output: "standalone"`.
+start: ## Serve the production build (after `make build`)
 	pnpm run start
 
 install: ## Run installation

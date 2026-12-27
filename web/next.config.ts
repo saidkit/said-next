@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone", // self-contained Node server, container-deployable (ADR-NEXT-S10)
+  // This folder is the app, also when the repo around it has a lockfile of its own; otherwise
+  // the standalone server lands in a subfolder, where `make start` does not look.
+  outputFileTracingRoot: process.cwd(),
+  turbopack: { root: process.cwd() },
   // Trace non-JS files read at request time so the standalone build ships them (ADR-NEXT-S10 R5).
   outputFileTracingIncludes: {
     "/**": ["./content/**/*"],
