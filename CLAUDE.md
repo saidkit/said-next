@@ -82,23 +82,27 @@ When this starter is stacked under a root orchestrator, the root owns progressiv
 | Routes (thin pages)     | `web/src/app/<route>/page.tsx`   | adding / changing a route         |
 | Root layout / providers | `web/src/app/layout.tsx`         | fonts, metadata, global providers |
 | Feature modules         | `web/src/features/<name>/`       | building a feature                |
-| Shared cross-feature UI | `web/src/components/`            | extracting shared UI              |
+| Shared cross-feature UI | `web/src/components/` (made with the first shared component) | extracting shared UI |
 | Shared utils + modules  | `web/src/lib/` (`@/lib/*`)       | utils / external-system seam      |
 | Styling layer           | `web/src/app/globals.css`        | touching styling                  |
 | File-based content      | `web/content/`                   | adding / editing MDX              |
+| Tests                   | beside the code (`*.test.ts`)    | writing / debugging tests         |
 | ADRs                    | `docs/adr/ADR-NEXT-XXX-topic.md` | an architectural decision         |
 
 ## Development Commands
 
-Run from the app dir (`cd web`) via `make` (each verb maps to a `package.json` script):
+Run from the app dir (`cd web`) via `make` (each verb maps to a `package.json` script). Node 22.13 or later in 22, or 24 and up:
 
 ```bash
+cd web && make install      # Install the dependencies, once after a clone
 cd web && make dev          # Next.js dev server
 cd web && make build        # Production build (standalone) — R-GATE-BUILD
 cd web && make start        # Serve the production build
 cd web && make lint         # R-GATE-LINT
 cd web && make typecheck    # R-GATE-TYPECHECK
-cd web && make pre-commit   # All gates (husky / CI entry point)
+cd web && make test         # R-GATE-TEST
+cd web && make test-one K=<pattern>  # Re-run the tests whose name matches; nothing matched fails
+cd web && make pre-commit   # All gates
 ```
 
 ## Core Principles
@@ -123,13 +127,19 @@ This table binds SAID STARTER ADRs shortnames -> this lane's concrete ADR file
 - **Before starting a unit of work (feature, task)**, re-read the process rules (`## Process rules` of the imported process).
 - **Context Management**: Start with this guide only, add incrementally
 - **File Loading**: Only load files you're actively editing
+- **Quality Gates**: Always run `cd web && make pre-commit` before marking complete
 - **UI change**: smoke a UI-affecting change in `make dev`
 - **Read First**: Always read files before editing them
 - **Diagrams**: Mermaid or nested outlines — NEVER ASCII/Unicode box-drawing characters
 - **Markdown**: one line per paragraph; bullets one line each; no hard-wrap; prefer lists over tables - use tables only when necessary
 
 ## Quality Gates
-Before marking complete: the three gate rules now live in `## Earned rules` (**R-GATE-LINT**, **R-GATE-TYPECHECK**, **R-GATE-BUILD**) and run together as `make pre-commit` (`.husky/pre-commit` + CI entry point); also confirm there are no merge conflicts. Rule defs: `docs/qa/feature-qa-checklist.md`.
+Before marking complete, `cd web && make pre-commit` passes; it runs the four gates, defined in `docs/qa/feature-qa-checklist.md`:
+- [ ] `make lint` clean - R-GATE-LINT
+- [ ] `make typecheck` clean - R-GATE-TYPECHECK
+- [ ] `make test` pass - R-GATE-TEST
+- [ ] `make build` succeeds - R-GATE-BUILD
+- [ ] No merge conflicts
 
 ---
 
@@ -142,7 +152,7 @@ Full context in linked ADR or files:
 - **R-NEXT-01** — **A page composes, it doesn't implement** — routes are thin entry points that call features + shared components → `docs/adr/ADR-NEXT-S01-repository-structure.md`
 - **R-NEXT-02** — **RSC by default** — `"use client"` only at the edges (handlers, hooks, browser APIs) → `docs/adr/ADR-NEXT-S01-repository-structure.md`
 - **R-NEXT-03** — **Static by default** — SSG for owned pages; ISR (`revalidate`) for external/CMS content; dynamic only per-request → `docs/adr/ADR-NEXT-S07-rendering-performance-seo.md`
-- **R-NEXT-04** — **SEO rides the content contract** — `post.seo` on the S04 contract; `generateMetadata` / `sitemap` read it, adapters fill it; no vendor SEO calls in routes → `docs/adr/ADR-NEXT-S07-rendering-performance-seo.md`
+- **R-NEXT-04** — **SEO rides the content contract** — `post.seo` on the content contract (`ADR-NEXT-S06`); `generateMetadata` / `sitemap` read it, adapters fill it; no vendor SEO calls in routes → `docs/adr/ADR-NEXT-S07-rendering-performance-seo.md`
 - **R-NEXT-05** — **Ship a CI-built standalone container** — `output: "standalone"`; the gated `make build` inside the image is the shipped artifact; runtime env validated at boot; freshness = ISR, not redeploy → `docs/adr/ADR-NEXT-S10-deployment.md`
 - **R-NEXT-06** — **Client state is a server-seeded residue** — escalate local → URL → Context → store; no global store, no client data cache; providers are `"use client"` islands seeded from the server (theme via pre-hydration script stays SSG) → `docs/adr/ADR-NEXT-S08-client-shared-state.md`
 - **R-NEXT-07** — **Service-module seam** — external systems (CMS, APIs) sit behind pure modules in `web/src/lib/<service>/`; no raw fetch/SDK calls scattered across routes/UI → `docs/adr/ADR-NEXT-S06-pure-service-modules.md`
@@ -153,6 +163,7 @@ Full context in linked ADR or files:
 - **R-NEXT-12** — **Imports** — `@/` for `web/src/*`; relative only within a feature/route folder; `web/src/lib/` never imports from `web/src/app/` → `docs/adr/ADR-NEXT-S01-repository-structure.md`
 - **R-GATE-LINT** — `cd web && make lint` clean before a task is marked complete → `docs/qa/feature-qa-checklist.md`
 - **R-GATE-TYPECHECK** — `cd web && make typecheck` clean before a task is marked complete → `docs/qa/feature-qa-checklist.md`
+- **R-GATE-TEST** — `cd web && make test` clean before a task is marked complete → `docs/qa/feature-qa-checklist.md`
 - **R-GATE-BUILD** — `cd web && make build` succeeds before a task is marked complete → `docs/qa/feature-qa-checklist.md`
 - **R-RELEASE-01** — Releases of this repo follow its release ADR → `docs/adr/ADR-NEXT-S11-release-procedure.md`
 - **R-COMMIT-01** — Commits follow the process's rule R-PROCESS-COMMIT → `CLAUDE.md#process`
@@ -162,7 +173,7 @@ The process this repo runs (how work is planned, built, checked and closed) is t
 <!--To change the process, write `docs/process-<id>.md` and import it instead (`ADR-NEXT-S01` § The process is a file the instructions import). The starter ships the TODO below; a project replaces it with the live line at setup (`/said:setup --fix`). -->
 <!--TODO: @docs/process-<id>.md-->
 
-<!-- PROJECT-SPECIFIC SECTION — intentionally empty in the said-nextjs starter.
+<!-- PROJECT-SPECIFIC SECTION — intentionally empty in the said-next starter.
      A consuming app appends its Route Map / Design System / Key Files here
      (Model A: one file = template + project section). -->
 
