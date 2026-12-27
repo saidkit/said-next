@@ -1,6 +1,10 @@
 import "server-only";
 import { z } from "zod";
 
+/** `NAME=` in an env file means "not set", as if the line were not there. */
+const blankIsUnset = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema);
+
 /**
  * Runtime environment (ADR-NEXT-S10). Validated ONCE at boot via
  * `src/instrumentation.ts` — a missing/malformed value crashes startup, not a
@@ -11,10 +15,11 @@ import { z } from "zod";
 const ServerEnv = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    CMS_CLIENT: z.enum(["mdx", "wordpress"]).default("mdx"),
-    WORDPRESS_API_URL: z.url().optional(),
+    CMS_CLIENT: blankIsUnset(z.enum(["mdx", "wordpress"]).default("mdx")),
+    WORDPRESS_API_URL: blankIsUnset(z.url().optional()),
+    // Not `blankIsUnset`: an empty address on a server must stop it, not publish localhost.
     SITE_URL: z.url().default("http://localhost:3000"),
-    REVALIDATE_SECRET: z.string().min(1).optional(),
+    REVALIDATE_SECRET: blankIsUnset(z.string().optional()),
   })
   .refine((e) => e.CMS_CLIENT !== "wordpress" || Boolean(e.WORDPRESS_API_URL), {
     message: "WORDPRESS_API_URL is required when CMS_CLIENT=wordpress",

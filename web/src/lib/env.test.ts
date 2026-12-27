@@ -9,12 +9,23 @@ async function read(env: Record<string, string>) {
 describe("serverEnv", () => {
   beforeEach(() => {
     vi.resetModules();
-    for (const name of ["CMS_CLIENT", "WORDPRESS_API_URL", "SITE_URL"]) vi.stubEnv(name, undefined);
+    for (const name of ["CMS_CLIENT", "WORDPRESS_API_URL", "SITE_URL", "REVALIDATE_SECRET"]) vi.stubEnv(name, undefined);
   });
   afterEach(() => vi.unstubAllEnvs());
 
   it("needs nothing set", async () => {
     expect(await read({})).toMatchObject({ CMS_CLIENT: "mdx", SITE_URL: "http://localhost:3000" });
+  });
+
+  it("takes an empty optional variable as not set", async () => {
+    const env = await read({ CMS_CLIENT: "", WORDPRESS_API_URL: "", REVALIDATE_SECRET: "" });
+    expect(env.CMS_CLIENT).toBe("mdx");
+    expect(env.WORDPRESS_API_URL).toBeUndefined();
+    expect(env.REVALIDATE_SECRET).toBeUndefined();
+  });
+
+  it("still asks for the address WordPress needs, and refuses an empty site address", async () => {
+    await expect(read({ CMS_CLIENT: "wordpress", WORDPRESS_API_URL: "", SITE_URL: "" })).rejects.toThrow("SITE_URL is missing");
   });
 
   it("names the missing variable", async () => {
