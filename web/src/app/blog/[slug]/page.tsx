@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Article, loadPost, loadSlugs } from "@/features/blog";
+import { jsonLdText } from "@/lib/json-ld";
 
 export const revalidate = 3600;
 
@@ -27,7 +28,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   return (
     <>
       {post.seo.jsonLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(post.seo.jsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(post.seo.jsonLd) }} />
       ) : null}
       <Article post={post} />
     </>

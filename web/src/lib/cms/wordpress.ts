@@ -9,7 +9,7 @@
  */
 import { z } from "zod";
 import type { CmsClient, ListParams, ListResult, Post, PostSummary, Seo } from "./cms-client";
-import { fetchRankMathHead, parseRankMathHead } from "./rank-math";
+import { fetchRankMathHead, moveHeadToSite, parseRankMathHead } from "./rank-math";
 import { toText } from "./wordpress-text";
 
 const WpPost = z.object({
@@ -41,7 +41,8 @@ function totalOf(res: Response): number {
 }
 
 export class WordpressClient implements CmsClient {
-  constructor(private readonly apiBase: string) {
+  /** `siteUrl` is this site's public address; without it the addresses in the JSON-LD are relative. */
+  constructor(private readonly apiBase: string, private readonly siteUrl = "") {
     if (!apiBase) throw new Error("WordpressClient: WORDPRESS_API_URL is required");
   }
 
@@ -65,7 +66,14 @@ export class WordpressClient implements CmsClient {
   private async seoFor(p: WpPost, summary: PostSummary): Promise<Seo> {
     const fallback: Seo = { title: summary.title, description: summary.excerpt, canonical: `/blog/${p.slug}` };
     if (!p.link) return fallback;
-    const rm = parseRankMathHead(await fetchRankMathHead(p.link, this.apiBase));
+    const site = this.siteUrl.replace(/\/$/, "");
+    const rm = moveHeadToSite(parseRankMathHead(await fetchRankMathHead(p.link, this.apiBase)), {
+      // The API may be reached by an inner address, so the post's own link counts too.
+      cmsOrigins: [new URL(this.apiBase).origin, new URL(p.link).origin],
+      cmsPost: p.link,
+      site,
+      sitePost: `${site}/blog/${p.slug}`,
+    });
     // Field by field: a head without a title must not erase the post's own.
     return {
       ...rm,

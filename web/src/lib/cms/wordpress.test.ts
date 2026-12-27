@@ -108,6 +108,55 @@ describe("WordpressClient", () => {
     expect(post?.seo).toMatchObject({ title: "Post 1", description: "Salt & pepper", canonical: "/blog/post-1" });
   });
 
+  describe("addresses in the SEO head", () => {
+    const link = `${API}/post-1/`;
+    const seoOf = async (head: string, api = API) => {
+      stubApi((url) =>
+        url.pathname.includes("rankmath") ? Response.json({ head }) : Response.json([wpPost(1, { link })]),
+      );
+      return (await new WordpressClient(api, "https://www.example.com/").getPost("post-1"))!.seo;
+    };
+
+    it("gives the post its address on the site when the canonical is on the CMS", async () => {
+      const head = `<link rel="canonical" href="${link}" /><meta property="og:url" content="${link}" />`;
+      expect((await seoOf(head)).canonical).toBe("/blog/post-1");
+      // The API reached by an inner address, the head written with the public one.
+      expect((await seoOf(head, "http://wordpress:8080")).canonical).toBe("/blog/post-1");
+    });
+
+    it("keeps a canonical that an editor pointed at another host", async () => {
+      const head = '<link rel="canonical" href="https://partner.example.org/original/" />';
+      expect((await seoOf(head)).canonical).toBe("https://partner.example.org/original/");
+    });
+
+    it("moves the JSON-LD to the site, and keeps files and other hosts", async () => {
+      const graph = [
+        { "@type": "Organization", "@id": `${API}/#organization`, url: API, sameAs: ["https://social.example.org/x", `${API}/team/`] },
+        { "@type": "Person", "@id": `${API}/author/ada/`, name: "Ada", url: `${API}/author/ada/` },
+        {
+          "@type": "BlogPosting", "@id": `${link}#richSnippet`, headline: "Post 1", mainEntityOfPage: { "@id": `${link}#webpage` },
+          url: link, author: { "@id": `${API}/author/ada/` }, image: `${API}/wp-content/uploads/a.png`,
+        },
+      ];
+      const head = `<script type="application/ld+json" class="rank-math-schema">${JSON.stringify({ "@graph": graph })}</script>`;
+      expect((await seoOf(head)).jsonLd).toEqual({
+        "@graph": [
+          {
+            "@type": "Organization", "@id": "https://www.example.com/#organization", url: "https://www.example.com/",
+            sameAs: ["https://social.example.org/x"],
+          },
+          { "@type": "Person", "@id": "https://www.example.com/author/ada/", name: "Ada" },
+          {
+            "@type": "BlogPosting", "@id": "https://www.example.com/blog/post-1#richSnippet", headline: "Post 1",
+            mainEntityOfPage: { "@id": "https://www.example.com/blog/post-1#webpage" },
+            url: "https://www.example.com/blog/post-1", author: { "@id": "https://www.example.com/author/ada/" },
+            image: `${API}/wp-content/uploads/a.png`,
+          },
+        ],
+      });
+    });
+  });
+
   it("throws when the API answers with an error or an unknown shape", async () => {
     stubApi(() => new Response("", { status: 503 }));
     await expect(new WordpressClient(API).listPosts()).rejects.toThrow("503");

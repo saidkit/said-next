@@ -40,3 +40,46 @@ export function parseRankMathHead(head: string): Partial<Seo> {
     jsonLd,
   };
 }
+
+/** Where the post lives: its address in the CMS, and its address on this site. */
+export interface PostAddresses {
+  cmsOrigins: string[];
+  cmsPost: string;
+  site: string; // origin, no trailing slash
+  sitePost: string;
+}
+
+/**
+ * Rank Math writes the CMS's own addresses into the head, while the post is
+ * published on this site. The canonical goes back to the site unless an editor
+ * pointed it at another host; the JSON-LD is mapped address by address.
+ */
+export function moveHeadToSite(seo: Partial<Seo>, at: PostAddresses): Partial<Seo> {
+  const onCms = seo.canonical !== undefined && at.cmsOrigins.includes(originOf(seo.canonical) ?? "");
+  return {
+    ...seo,
+    canonical: onCms ? undefined : seo.canonical,
+    jsonLd: seo.jsonLd && JSON.parse(JSON.stringify(seo.jsonLd), (key, value) => {
+      if (Array.isArray(value)) return value.filter((item) => item !== undefined);
+      return typeof value === "string" ? moveAddress(key, value, at) : value;
+    }),
+  };
+}
+
+/** `undefined` leaves the property out: the CMS page has no counterpart on this site. */
+function moveAddress(key: string, value: string, at: PostAddresses): string | undefined {
+  if (/\s/.test(value) || !at.cmsOrigins.includes(originOf(value) ?? "")) return value;
+  const url = new URL(value);
+  if (/\/wp-(content|includes)\//.test(url.pathname)) return value; // a file, served by the CMS
+  const page = trimSlash(url.origin + url.pathname) + url.search;
+  if (page === trimSlash(at.cmsPost)) return at.sitePost + url.hash;
+  if (page === url.origin) return `${at.site}/${url.hash}`;
+  // An `@id` is a name other nodes refer to, so it moves along and is never dropped.
+  return key === "@id" ? at.site + url.pathname + url.search + url.hash : undefined;
+}
+
+const trimSlash = (address: string) => address.replace(/\/$/, "");
+
+function originOf(address: string): string | undefined {
+  return /^https?:/i.test(address) && URL.canParse(address) ? new URL(address).origin : undefined;
+}
