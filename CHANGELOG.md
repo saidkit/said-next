@@ -2,6 +2,48 @@
 
 The releases of this Next.js SAID starter, newest first. A cloned project records which release it is based on in its `## Lane` block (`SAID.starter:`, beside `SAID.version:` for the said plugin); this file says what each release is.
 
+## said-next@0.5.0 - 2026-12-27
+
+Playbook: `upgrade/said-next-0.5.0.md` (rollout `said-next-0.5.0`, read-only checks C1-C4). It needs said 1.0.1 or later, as 0.4.0 did. Three things a project must act on: Node 22.13 or later (24 and up also fits), the image takes `SITE_URL` when it is built, and `zod` 4 and `next-mdx-remote` 6 are majors.
+
+The container and the environment:
+
+- `web/dockerfile`, `web/.dockerignore`: the image builds and runs on Node 22. The build takes `--build-arg SITE_URL=...` and stops with a readable line without it, so the static pages carry the right address. The server's user can write the page cache, there is a health check, and no `.env` file enters the image. `web/public/.gitkeep` keeps the folder the image copies.
+- `web/src/instrumentation.ts`, `web/src/lib/env.ts`: a wrong environment stops the server and names the variables, never their values. An empty optional variable counts as not set; an empty `SITE_URL` is an error. `web/.env.example` says when `SITE_URL` is needed.
+- `web/next.config.ts`: the app folder is named as the root, so a lockfile in a parent folder does not move the standalone server; `next dev` writes no agent file of its own.
+
+Commands and packages:
+
+- `web/package.json`, `web/pnpm-lock.yaml`: `next` 16.4.6, `next-mdx-remote` 6, `zod` 4 and newer transitive packages; `pnpm audit --prod` finds nothing known. `engines` names the Node floor. `start` serves the standalone build.
+- `web/Makefile`, `web/vitest.config.mts`: Vitest ships. `make test`, `make test-one K=<pattern>` and `make deps` (the frozen install) are new, and `make pre-commit` runs the tests.
+- `web/eslint.config.mjs`: the rule against a plain `<img>` is on again.
+
+The blog and the example form:
+
+- `web/src/features/blog/`, `web/src/app/blog/`, `web/src/app/globals.css`: the index is paged by 20 at `/blog/page/<n>`, with links to the pages before and after; no post is left out.
+- `web/src/app/sitemap.ts`: lists every post and `/contact`, and renews hourly.
+- `web/src/features/blog/components/Article.tsx`: `{expressions}` in a post keep working under `next-mdx-remote` 6.
+- `web/src/lib/json-ld.ts`: the structured data of a post cannot close its `<script>` element.
+- `web/src/lib/cms/`: the WordPress adapter reads every page of posts, turns HTML entities into text (`wordpress-text.ts`), and puts the canonical link and the structured data on the site's own address. WordPress is optional: the comment in `create-cms-client.ts` says what to delete.
+- `web/src/features/contact/`: the types moved to `types/contact.types.ts`, as ADR-NEXT-S03 asks; the form uses the calls of `zod` 4.
+- `web/content/blog/hello-said-next.mdx`: the paths it names start at `web/`.
+- Tests beside the code: the environment, the structured data, both CMS adapters, the reading of posts, the form.
+
+The documents:
+
+- `CLAUDE.md`: the Node floor, `make install`, `make test` and `make test-one`, a Tests row, the four gates as a checklist, the rule `R-GATE-TEST`. `R-NEXT-04` names ADR-NEXT-S06 as the content contract.
+- `README.md`: what a new project renames and replaces, the two example features, the install of the plugin, the first feature. WordPress is a section of its own: how to switch it on, how to take it out.
+- `server/README.md`: the stack is optional; two checkouts on one machine need `docker compose -p <name>`.
+- `docs/conventions.md`: the examples match the code of the starter; under service modules, YES is the typed contract and NOT the vendor's SDK in a route.
+- `docs/qa/feature-qa-checklist.md`: `R-GATE-TEST`. The starter ships no git hook and no CI, and the text no longer says it does.
+- `docs/vision.md`: the paths start at `web/`; tests are part of the starter.
+- ADR-NEXT-S02: Vitest is in the core, and Rule 9 names it as the exception; Playwright stays an addition. Rule 3: the pages of a static list are a path, not a query.
+- ADR-NEXT-S10: Rules 4 and 7, `SITE_URL` is the one value given when the image is built, so each public address has its own image. The Node floor is 22.13, and the examples match the shipped files.
+- ADR-NEXT-S06, ADR-NEXT-S07: the examples are the code of `web/src/lib/cms/` and of the routes.
+- ADR-NEXT-S01, S05, S08, S09: what the starter ships and what a project adds is told apart; references to other repos are gone.
+- `docs/adr/README.md`, `docs/adr/template.md`: where the paths start, and the form of a feature id.
+- `upgrade/said-next-0.5.0.md`: the playbook for a lane on 0.4.0, checks C1-C4.
+
 ## said-next@0.4.0 - 2026-12-27
 
 Playbook: `upgrade/said-next-0.4.0.md` (rollout `said-next-0.4.0`, read-only checks C1-C6). It needs said 1.0.1 or later; walk the plugin's own playbooks `said-1.0.0` and `said-1.0.1` first.
