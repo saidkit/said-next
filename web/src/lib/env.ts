@@ -12,8 +12,8 @@ const ServerEnv = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     CMS_CLIENT: z.enum(["mdx", "wordpress"]).default("mdx"),
-    WORDPRESS_API_URL: z.string().url().optional(),
-    SITE_URL: z.string().url().default("http://localhost:3000"),
+    WORDPRESS_API_URL: z.url().optional(),
+    SITE_URL: z.url().default("http://localhost:3000"),
     REVALIDATE_SECRET: z.string().min(1).optional(),
   })
   .refine((e) => e.CMS_CLIENT !== "wordpress" || Boolean(e.WORDPRESS_API_URL), {

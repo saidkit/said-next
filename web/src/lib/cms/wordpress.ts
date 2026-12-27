@@ -17,7 +17,7 @@ const WpPost = z.object({
   slug: z.string(),
   date_gmt: z.string(),
   modified_gmt: z.string().optional(),
-  link: z.string().url().optional(),
+  link: z.url().optional(),
   title: z.object({ rendered: z.string() }),
   excerpt: z.object({ rendered: z.string() }),
   content: z.object({ rendered: z.string() }),

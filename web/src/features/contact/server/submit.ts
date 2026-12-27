@@ -11,14 +11,14 @@ import type { ContactState } from "../types";
  * exports only async functions; the result type lives in `../types`.
  */
 const Schema = z.object({
-  email: z.string().email("Enter a valid email."),
+  email: z.email("Enter a valid email."),
   message: z.string().min(1, "Message can't be empty."),
 });
 
 export async function submitContact(_prev: ContactState, formData: FormData): Promise<ContactState> {
   const parsed = Schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    const f = parsed.error.flatten().fieldErrors;
+    const f = z.flattenError(parsed.error).fieldErrors;
     return {
       ok: false,
       message: "Check the highlighted fields.",
