@@ -54,8 +54,9 @@ export interface ListResult<T> {
 
 /** Every content source (MDX, WordPress, …) implements this one interface. */
 export interface CmsClient {
+  /** One page, newest first, and the count of all posts; a page past the end has no items. */
   listPosts(params?: ListParams): Promise<ListResult<PostSummary>>;
   getPost(slug: string): Promise<Post | null>;
-  /** Slugs for `generateStaticParams` / `sitemap.ts`. */
+  /** Every slug, for `generateStaticParams`. */
   listSlugs(): Promise<string[]>;
 }

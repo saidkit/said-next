@@ -6,6 +6,7 @@
  * Rank Math exposes: `/wp-json/rankmath/v1/getHead?url=…` → `{ head: "<title>…" }`.
  */
 import type { Seo } from "./cms-client";
+import { decodeEntities } from "./wordpress-text";
 
 export async function fetchRankMathHead(pageUrl: string, apiBase: string): Promise<string> {
   const endpoint = `${apiBase.replace(/\/$/, "")}/wp-json/rankmath/v1/getHead?url=${encodeURIComponent(pageUrl)}`;
@@ -18,11 +19,12 @@ export async function fetchRankMathHead(pageUrl: string, apiBase: string): Promi
 /** Pull title / description / canonical / OG image / JSON-LD out of a `<head>` blob. */
 export function parseRankMathHead(head: string): Partial<Seo> {
   if (!head) return {};
+  const text = (re: RegExp) => decodeEntities(re.exec(head)?.[1] ?? "").trim() || undefined;
   const meta = (key: string, attr: "name" | "property" = "name") =>
-    new RegExp(`<meta[^>]+${attr}=["']${key}["'][^>]+content=["']([^"']*)["']`, "i").exec(head)?.[1];
+    text(new RegExp(`<meta[^>]+${attr}=["']${key}["'][^>]+content=["']([^"']*)["']`, "i"));
 
-  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(head)?.[1];
-  const canonical = /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i.exec(head)?.[1];
+  const title = text(/<title[^>]*>([^<]*)<\/title>/i);
+  const canonical = text(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i);
 
   const jsonLdRaw = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/i.exec(head)?.[1];
   let jsonLd: Record<string, unknown> | undefined;
@@ -31,7 +33,7 @@ export function parseRankMathHead(head: string): Partial<Seo> {
   }
 
   return {
-    title: title?.trim(),
+    title,
     description: meta("description"),
     ogImage: meta("og:image", "property"),
     canonical,

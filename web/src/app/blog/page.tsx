@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PostList, loadPosts } from "@/features/blog";
+import { Pager, PostList, loadPostPage } from "@/features/blog";
 
 export const metadata: Metadata = { title: "Blog" };
 
@@ -7,11 +7,12 @@ export const metadata: Metadata = { title: "Blog" };
 export const revalidate = 3600;
 
 export default async function BlogIndexPage() {
-  const posts = await loadPosts();
+  const { items, pageCount } = await loadPostPage(1);
   return (
     <section>
       <h1>Blog</h1>
-      <PostList posts={posts} />
+      <PostList posts={items} />
+      <Pager page={1} pageCount={pageCount} />
     </section>
   );
 }
