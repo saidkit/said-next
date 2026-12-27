@@ -24,10 +24,10 @@ contract, populated by adapters; progressive loading via file-based boundaries.*
 ### Rules
 
 1. **Static by default.** Owned, build-time pages are SSG; assert it with `export const dynamic = "force-static"` when it matters.
-2. **ISR for external / CMS content.** Pages backed by a live source use `export const revalidate = N` + on-demand `revalidatePath` / `revalidateTag` — SSG-with-revalidation, not dynamic.
+2. **ISR for external / CMS content.** Pages backed by a live source use `export const revalidate = N` + on-demand `revalidatePath` / `revalidateTag` — SSG-with-revalidation, not dynamic. The starter ships the hourly `revalidate`; the route that calls `revalidatePath` is added by the project, guarded by `REVALIDATE_SECRET`.
 3. **Dynamic only when genuinely per-request.** Reach for `export const dynamic = "force-dynamic"` (or `await cookies()` / `await headers()` — async in Next 16) only when the response truly varies per request (auth, personalization).
-4. **SEO rides the content contract.** The S04 `ContentItem` carries a `seo` field-set — `{ title, description, ogImage?, canonical?, jsonLd? }`. `generateMetadata`, the JSON-LD `<script>`, `sitemap.ts`, and `robots.ts` read **the contract**, never a CMS/vendor API.
-5. **Adapters populate `seo`, the template hides the vendor.** The MDX adapter fills `seo` from frontmatter (ships in the template); a CMS adapter fills the **same** fields behind its S04 service module. Swapping the source touches the adapter, not the metadata code.
+4. **SEO rides the content contract.** The `Post` of the content contract (ADR-NEXT-S06) carries a `seo` field-set — `{ title, description, ogImage?, canonical?, jsonLd? }`. `generateMetadata`, the JSON-LD `<script>`, `sitemap.ts`, and `robots.ts` read **the contract**, never a CMS/vendor API.
+5. **Adapters populate `seo`, the template hides the vendor.** The MDX adapter fills `seo` from frontmatter (ships in the template); a CMS adapter fills the **same** fields behind its ADR-NEXT-S06 service module. Swapping the source touches the adapter, not the metadata code.
 6. **`sitemap.ts` / `robots.ts` are generated** from the content contract + route map, not hand-maintained. Set `metadataBase` once in the root layout; map `canonical → alternates.canonical`, `og → openGraph`.
 7. **Progressive loading is file-based.** `loading.tsx` per segment (instant Suspense fallback); scoped `<Suspense>` around slow subtrees so the shell streams first; `next/dynamic` for heavy client islands below the fold. Boundaries pair with the error model (ADR-NEXT-S09).
 
@@ -35,7 +35,7 @@ contract, populated by adapters; progressive loading via file-based boundaries.*
 
 ```ts
 // app/blog/[slug]/page.tsx — generateMetadata reads the CONTRACT, not a CMS
-import { loadPost } from "@/features/blog/server/load-post"   // returns ContentItem (ADR-NEXT-S06)
+import { loadPost } from "@/features/blog"   // returns Post (ADR-NEXT-S06)
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const post = await loadPost((await params).slug)
@@ -50,14 +50,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 ```
 
 ```ts
-// lib/content/mdx-adapter.ts — the MDX adapter fills post.seo from frontmatter (ships)
-function toSeo(frontmatter: Frontmatter, slug: string): ContentItem["seo"] {
+// lib/cms/mdx.ts — the MDX adapter fills post.seo from frontmatter (ships)
+function toSeo(fm: Frontmatter, s: PostSummary): Seo {
   return {
-    title: frontmatter.seoTitle ?? frontmatter.title,
-    description: frontmatter.excerpt,
-    ogImage: frontmatter.cover,
-    canonical: `/blog/${slug}`,
-    jsonLd: articleJsonLd(frontmatter, slug),   // BlogPosting schema
+    title: fm.seoTitle ?? s.title,
+    description: s.excerpt,
+    ogImage: s.coverImage,
+    canonical: fm.canonical ?? `/blog/${s.slug}`,
+    jsonLd: { "@context": "https://schema.org", "@type": "BlogPosting", headline: s.title, datePublished: s.date },
   }
 }
 // A CMS adapter maps its provider head tags to the same shape. Vendor stays in the adapter.
@@ -66,13 +66,17 @@ function toSeo(frontmatter: Frontmatter, slug: string): ContentItem["seo"] {
 ```ts
 // app/sitemap.ts — generated from the content contract + route map
 import type { MetadataRoute } from "next"
-import { loadPosts } from "@/features/blog/server/load-posts"
+import { loadPosts } from "@/features/blog"
+import { serverEnv } from "@/lib/env"
+
+export const revalidate = 3600
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = serverEnv().SITE_URL.replace(/\/$/, "")
   const posts = await loadPosts()
   return [
-    { url: "/", priority: 1 },
-    ...posts.map((p) => ({ url: `/blog/${p.slug}`, lastModified: p.updatedAt })),
+    { url: base, priority: 1 },
+    ...posts.map((p) => ({ url: `${base}/blog/${p.slug}`, lastModified: p.date })),
   ]
 }
 ```
@@ -85,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 **Rejected:**
 - **All-dynamic SSR** — forfeits static optimization; slow TTFB for content that rarely changes
 - **Static export (`output: "export"`)** — no ISR, Server Actions, or on-demand revalidation; CMS content can't refresh
-- **SEO welded to the CMS API inside `generateMetadata`** — couples the template to one vendor; defeats the S04 contract; can't swap MDX↔CMS
+- **SEO welded to the CMS API inside `generateMetadata`** — couples the template to one vendor; defeats the ADR-NEXT-S06 contract; can't swap MDX↔CMS
 - **A vendor SEO library (`next-seo`, etc.)** — the App Router Metadata API + a contract field-set is sufficient; no extra dep
 
 ## Consequences
@@ -100,7 +104,7 @@ author's responsibility per content type.
 
 ## Related
 
-- **Content contract:** [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) — `post.seo` is a field-set on the `ContentItem` these service modules return; adapters populate it.
+- **Content contract:** [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) — `post.seo` is a field-set on the `Post` these service modules return; adapters populate it.
 - **Layout:** [ADR-NEXT-S01](ADR-NEXT-S01-repository-structure.md) — routes/layout this posture renders.
 - **Boundaries:** [ADR-NEXT-S09](ADR-NEXT-S09-error-handling.md) — `loading.tsx` / `<Suspense>` pair with the error containment layers.
 - **Instance:** the consuming project picks the concrete route map, per-route rendering choices, and the CMS adapter that fills `post.seo`.

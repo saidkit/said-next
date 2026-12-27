@@ -4,7 +4,7 @@
 **Status:** Accepted
 **Class:** System (portable across Next.js SSR web projects)
 
-> Adapted from `said-ts` ADR-NEXT-S06 (pure service modules) — re-cast from Bun/Hono/MCP to Next.js RSC. Service modules are **consumed via dependency injection — see ADR-NEXT-S05** (a day-one citizen, not folded here). Governs `src/lib/<service>/` per [ADR-NEXT-S01](ADR-NEXT-S01-repository-structure.md).
+> Service modules are **consumed via dependency injection — see ADR-NEXT-S05** (a day-one citizen, not folded here). Governs `src/lib/<service>/` per [ADR-NEXT-S01](ADR-NEXT-S01-repository-structure.md).
 
 ## Rule
 
@@ -26,8 +26,10 @@ Example — a CMS service module:
 
 ```
 src/lib/cms/
-├── cms-client.ts           # CmsClient (abstract) + Cms.ContentItem/Category/Tag/…
-├── wordpress.ts            # WordpressClient implements CmsClient  (wp-json REST)
+├── cms-client.ts           # CmsClient (interface) + Post, PostSummary, Seo, …
+├── mdx.ts                  # MdxClient implements CmsClient  (content/blog/, the default)
+├── wordpress.ts            # WordpressClient implements CmsClient  (wp-json REST, optional)
+│                           #   with wordpress-text.ts and rank-math.ts
 ├── create-cms-client.ts    # createCmsClient(type) — reads CMS_CLIENT env
 └── index.ts
 ```
@@ -47,19 +49,21 @@ A class that `implements` the contract for one provider. **All** provider-specif
 A `create<Service>Client(type?)` function that selects an adapter from an env var via a tiny local registry/switch and returns it typed as the **contract**. This is the composition point: **consumers call the factory, never an adapter constructor.**
 
 ```ts
-// src/lib/cms/create-cms-client.ts  (no @kit/* — a local map replaces @kit/shared/registry)
-import type { CmsClient } from './cms-client';
+// src/lib/cms/create-cms-client.ts
+import type { CmsClient } from "./cms-client";
 
-const CMS_CLIENT = (process.env.CMS_CLIENT ?? 'wordpress') as 'wordpress' | 'mdx';
+export type CmsType = "mdx" | "wordpress";
 
-export async function createCmsClient(type = CMS_CLIENT): Promise<CmsClient> {
+export async function createCmsClient(
+  type: CmsType = (process.env.CMS_CLIENT as CmsType) || "mdx",
+): Promise<CmsClient> {
   switch (type) {
-    case 'wordpress': {
-      const { WordpressClient } = await import('./wordpress');
-      return new WordpressClient(process.env.WORDPRESS_API_URL as string);
+    case "wordpress": {
+      const { WordpressClient } = await import("./wordpress");
+      return new WordpressClient(process.env.WORDPRESS_API_URL ?? "", process.env.SITE_URL);
     }
-    case 'mdx': {
-      const { MdxClient } = await import('./mdx');
+    case "mdx": {
+      const { MdxClient } = await import("./mdx");
       return new MdxClient();
     }
     default:
@@ -76,7 +80,7 @@ Dynamic `import()` keeps each adapter's deps out of bundles that don't use it.
 - **Instantiate via the factory inside Server Components** (per request). No module-scope singletons that capture request state.
 - **Env access stays inside the module** (the factory/adapter read `process.env.*`), not scattered through routes.
 - **Errors are discriminated inside the module.** Check error *shape*, not message strings; expose a typed error or an optional fallback wrapper (`withFallback(op, fallback)`) rather than letting provider errors surface raw.
-- **Route-level concerns stay at the route.** SEO `getHead`/Rank Math, caching (`revalidate`), and `revalidatePath` belong in the route, not the client (SEO is fetched at the route, not per-item).
+- **Route-level concerns stay at the route.** How long a page is kept (`export const revalidate`) and `revalidatePath` belong in the route, not the client. SEO is a field-set of the contract, filled by the adapter (ADR-NEXT-S07).
 
 ## Dependency injection (see ADR-NEXT-S05)
 
@@ -106,7 +110,7 @@ Service modules are designed to be **injected, not imported as singletons** — 
 
 ## Worked example
 
-The CMS wrapper in the repos library is the first instance: `CmsClient` contract, `WordpressClient` adapter (REST to `wp-json/wp/v2`, `_embed` media, `X-WP-Total` pagination, WP→`ContentItem` mapping), and `createCmsClient` factory. Acceptance: **zero `wp-json` strings outside `src/lib/cms/`.** 
+`src/lib/cms/` is the first instance: the `CmsClient` contract, the `MdxClient` adapter, the `WordpressClient` adapter (REST to `wp-json/wp/v2`, `_embed` media, `X-WP-Total` pagination, WP→`Post` mapping), and the `createCmsClient` factory. Acceptance: **no `wp-json` request outside `src/lib/cms/`.**
 
 ## Consequences
 
@@ -116,6 +120,5 @@ The CMS wrapper in the repos library is the first instance: `CmsClient` contract
 
 ## Related
 
-- **Source:** `said-ts` ADR-NEXT-S06 (pure service modules) + ADR-NEXT-S05 (dependency injection).
 - **Dependency injection:** ADR-NEXT-S05 — services are injected, not imported (day-one).
 - **Lives under:** ADR-NEXT-S01 (repository structure) — `src/lib/<service>/`.

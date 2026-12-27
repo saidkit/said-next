@@ -22,7 +22,7 @@ The server-style answer — a single composition root that wires every feature u
 
 **There is no single composition root. The composition point is the route (`src/app/<route>/page.tsx`) or a feature's `server/` wiring module — the one place that imports more than one feature's services. A feature's server logic declares the cross-feature functions it needs as a `Deps` interface, co-located with the factory; the composition point wires concrete implementations; tests wire mocks. In RSC this is light: most features take only their own service/config and never declare `Deps` at all.**
 
-The mechanics live as numbered rules below; full how-to (the `server/` boundary, cross-feature import rules, Vitest) is in [conventions.md](../conventions.md). This ADR records the decision and its boundaries, not a tutorial.
+The mechanics live as numbered rules below; full how-to (the `server/` boundary, cross-feature import rules, Vitest) is in [conventions.md](../conventions.md). This ADR records the decision and its boundaries, not a tutorial. The digest, posts and events features below are an example; the starter has no feature that needs another.
 
 ## Rules
 
@@ -167,8 +167,7 @@ The mechanics live as numbered rules below; full how-to (the `server/` boundary,
 
 ## Related
 
-- **Source:** said-ts server ADR-S05 (dependency injection) — re-cast from a single MCP/Hono composition root to the Next RSC route / `server/` boundary.
 - **Dependency direction:** [ADR-NEXT-S01](ADR-NEXT-S01-repository-structure.md) — declares "features never import another feature's internals"; this ADR is the *how* (inject via `Deps`, wire at the composition point).
 - **Service modules:** [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) — external clients are resolved via their factory and injected as the contract (the same seam, for external systems).
-- **Feature structure:** ADR-NEXT-S03 (feature anatomy — `server/`, `types/`; planned) — where `Deps` factories and feature services live.
+- **Feature structure:** ADR-NEXT-S03 (feature anatomy — `server/`, `types/`) — where `Deps` factories and feature services live.
 - **Conventions:** [conventions.md](../conventions.md) — cross-feature import rules, the server/client boundary, and Vitest.

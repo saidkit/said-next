@@ -30,10 +30,10 @@
 
 ### Code Changes
 ```
-src/features/     # Feature changes
-src/components/   # Shared component changes
-src/lib/          # Infrastructure changes
-docs/features/    # Update affected FEAT-XX files
+web/src/features/     # Feature changes
+web/src/components/   # Shared component changes
+web/src/lib/          # Infrastructure changes
+docs/features/        # Update affected <FEAT>-<NN> files
 ```
 
 ### Action Items
@@ -58,7 +58,7 @@ docs/features/    # Update affected FEAT-XX files
 
 ## Related
 
-**Features:** [FEAT-XX files affected by this decision]
+**Features:** [<FEAT>-<NN> files affected by this decision]
 **ADRs:** [Related architectural decisions]
 **References:** [External links, RFCs, etc.]
 
@@ -67,7 +67,7 @@ docs/features/    # Update affected FEAT-XX files
 ## Template Notes
 
 **For Claude Code:**
-- Link this ADR from affected FEAT-XXX-name.md files
+- Link this ADR from affected <FEAT>-<NN>.md files
 - Include code examples in Implementation section
 - Keep Problem/Decision sections concise
 - Use tables for option comparison

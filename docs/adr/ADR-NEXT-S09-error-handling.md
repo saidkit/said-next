@@ -4,7 +4,7 @@
 **Status:** Accepted
 **Class:** System (portable across Next.js SSR web projects)
 
-> Adapted from the said-web ADR-NEXT-S09 (error handling) — re-cast from a Vite + React SPA (`react-error-boundary` root/route boundaries, TanStack Query `QueryCache.onError` toasts, a `parseResponse` Zod-at-the-axios-boundary) to **Next.js 16 App Router** conventions: `error.tsx` / `global-error.tsx` / `not-found.tsx`, expected-errors-as-return-values, and Server Actions. The error-**island** model carries over; the client query cache and its global toast layer do not — RSC fetches on the server, so failures surface through boundaries, not cache events. Builds on [ADR-NEXT-S02](ADR-NEXT-S02-frontend-stack.md) (the data tree), [ADR-NEXT-S03](ADR-NEXT-S03-feature-structure.md) (where boundary files sit), and [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) (the validated seam).
+> Builds on [ADR-NEXT-S02](ADR-NEXT-S02-frontend-stack.md) (the data tree), [ADR-NEXT-S03](ADR-NEXT-S03-feature-structure.md) (where boundary files sit), and [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) (the validated seam).
 
 ## Problem
 
@@ -38,7 +38,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
 }
 ```
 
-A Server Component may also branch on a result (render an inline message or `redirect()`). This is the RSC form of said-web's "detail screen renders its own inline fallback, not the route boundary."
+A Server Component may also branch on a result (render an inline message or `redirect()`).
 
 **2. Per-segment `error.tsx` for uncaught exceptions.** A `"use client"` `error.tsx` wraps its segment's `page`, `loading`, `not-found`, nested `layout`, and children in a React error boundary; an unexpected throw renders its fallback while the layout *above* it (the app chrome, sibling sections) keeps rendering. Place boundaries by blast radius.
 
@@ -108,9 +108,11 @@ export async function getPosts(): Promise<Post[]> {
 
 Server-thrown errors reach the client as a generic message + `error.digest`; match that digest to the server log. One `src/lib/observability/log-error.ts` swap-point is called from `error.tsx` (`useEffect`), `global-error.tsx`, and Server Action `catch`.
 
-**Why no global toast layer.** said-web toasts on every query failure because its data lives in a client cache. In RSC there is no client cache event to hook — failures surface through layers 1–4. A toast is optional *client* feedback for a mutation result, not an architectural layer.
+**Why no global toast layer.** A client-side app toasts on every query failure because its data lives in a client cache. In RSC there is no such event to hook — failures surface through layers 1–4. A toast is optional *client* feedback for a mutation result, not an architectural layer.
 
-**Why no auto-retry.** Failures surface once, visibly; `unstable_retry()` is the explicit recovery. Auto-retry on a failing backend amplifies load and hides signal (per said-web S09). Opt back in per-call only for genuinely transient work.
+**Why no auto-retry.** Failures surface once, visibly; `unstable_retry()` is the explicit recovery. Auto-retry on a failing backend amplifies load and hides signal. Opt back in per-call only for genuinely transient work.
+
+**What the starter ships.** `app/blog/error.tsx` and `app/global-error.tsx` in their smallest form, with `reset()` and `console.error`, `app/not-found.tsx`, and Zod in the WordPress adapter. `unstable_retry`, component islands, `src/lib/observability/log-error.ts` and `src/lib/errors.ts` (Rules 5 and 6) are added by the project with its first error reporter or typed error.
 
 ## Rules
 
@@ -128,7 +130,7 @@ Server-thrown errors reach the client as a generic message + `error.digest`; mat
   - one section's throw blanks the whole app; segment boundaries keep chrome + siblings alive
 - Rejected - **`try/catch` + `throw` for form validation**
   - expected failures are return values (`useActionState`); throwing routes foreseeable errors through the uncaught path
-- Rejected - **A client error store / global toast (porting said-web's `QueryCache.onError`)**
+- Rejected - **A client error store / global toast (a query cache with `onError`)**
   - no client query cache in RSC; failures surface via boundaries + returned values
 - Rejected - **Trust the TypeScript type of `fetch().json()`**
   - a compile-time cast isn't runtime validation; drift slips to the first reader (Zod at the seam, Rule 4)
@@ -150,7 +152,6 @@ Server-thrown errors reach the client as a generic message + `error.digest`; mat
 
 ## Related
 
-- **Source:** said-web ADR-NEXT-S09 (error handling) + its `ux/errors.md` — re-cast from the SPA (react-error-boundary + TanStack Query + Sonner) to App Router conventions.
 - **Frontend stack:** [ADR-NEXT-S02](ADR-NEXT-S02-frontend-stack.md) — the RSC data tree these boundaries protect.
 - **Feature structure:** [ADR-NEXT-S03](ADR-NEXT-S03-feature-structure.md) — where `error.tsx` / `loading.tsx` / `not-found.tsx` sit per segment.
 - **Service modules:** [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) — the validated seam (Rule 4).

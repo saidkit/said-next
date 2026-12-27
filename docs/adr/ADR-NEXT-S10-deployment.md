@@ -15,21 +15,23 @@ A Next.js SSR app must decide how it turns source into a running production proc
 
 **Context:**
 - `output: "standalone"` produces a self-contained Node server (a minimal `server.js` + traced dependencies), container-deployable, not a static bundle (ADR-NEXT-S02 Rule 6).
-- Next 16 / Turbopack build; the runtime is a Node process (≥20.9), so `next/image` optimization, ISR, and Server Actions all run — none of which a static export can serve. `next/image` depends on sharp, whose musl/Alpine binary must be provisioned (`libc6-compat`) or optimization throws at request time.
+- Next 16 / Turbopack build; the runtime is a Node process (≥22.13, the floor the locked tools need), so `next/image` optimization, ISR, and Server Actions all run — none of which a static export can serve. `next/image` depends on sharp, whose musl/Alpine binary must be provisioned (`libc6-compat`) or optimization throws at request time.
 - The freshness contract (static-by-default, ISR-for-CMS, `revalidatePath`/`revalidateTag`) is owned by ADR-NEXT-S07; deployment only has to give it a runtime with a writable/shared incremental cache.
-- Configuration reaches code through the S04 service-module seam and a validated `process.env`, along a strict build-vs-runtime seam: `NEXT_PUBLIC_*` is inlined into the client bundle at build time and must be environment-invariant; runtime secrets and env-varying config load — and validate once — at container start, not at build.
+- Configuration reaches code through the ADR-NEXT-S06 service-module seam and a validated `process.env`, along a strict build-vs-runtime seam: `NEXT_PUBLIC_*` is inlined into the client bundle at build time and must be environment-invariant; runtime secrets and env-varying config load — and validate once — at container start, not at build.
 
 ## Decision
 
 **Ship a containerized Node server built from `output: "standalone"`, produced by CI (never on the host) and gated fail-closed through `make`; runtime config is validated at boot, and content freshness is ISR / on-demand revalidation, never a redeploy.**
 
+The starter ships the dockerfile, the gates and the boot check. The CI workflow and the revalidation route are the project's to add.
+
 ### Rules
 
 1. **Standalone server, not static export.** `next.config` sets `output: "standalone"` so the build emits a self-contained Node server that a container runs; routes that can prerender still do (SSG/ISR per S07), but the deploy target is a server, not a CDN-only static tree. (ADR-NEXT-S02 Rule 6; S07 rejects `output: "export"`.)
-2. **Build in CI, run as a container.** CI builds a multi-stage image (`deps` → `builder` → `runner`), copies the standalone output into a slim Node Alpine runner (floor **≥20.9**; the example pins `node:22-alpine`), runs as a **non-root** user, listens on `HOSTNAME=0.0.0.0` and caller-overridable `PORT` (default `3000`; `EXPOSE` is documentation-only), and provisions sharp's musl runtime (`libc6-compat`) so `next/image` works on Alpine. The image carries a `HEALTHCHECK` that probes a **dedicated cheap liveness route (`/api/health`, no CMS I/O) on the runtime `PORT`** — so a `docker run -e PORT=…` override stays healthy and a CMS/upstream hiccup can't restart-loop a live process — or delegates readiness/liveness to the orchestrator (Out of scope). CI pushes to a registry; the host **pulls and runs** that image — it never builds on the box. (CI is the single build authority.)
-3. **Gates fail-closed through `make`; the gated build is the shipped artifact.** CI runs `make lint` (R-GATE-LINT) and `make typecheck` (R-GATE-TYPECHECK), then builds the image — and **R-GATE-BUILD (`make build`) runs *inside* the builder stage**, so there is exactly one build and it *is* the artifact that ships (never a second raw `next build`, no double build). `make` is the command facade with **no exemption**: the frozen dependency install goes through a `make deps` verb (→ `pnpm install --frozen-lockfile`, the reproducibility contract), not a raw `pnpm` call in the Dockerfile; and because the facade must stay authoritative in-container, **both the `deps` and `builder` stages install `make`** (the `deps` stage also copies the `Makefile` so `make deps` resolves). A red gate blocks the image; there is no "deploy anyway." (conventions.md *Quality gates*; ADR-NEXT-S02 Rule 8.)
+2. **Build in CI, run as a container.** CI builds a multi-stage image (`deps` → `builder` → `runner`), copies the standalone output into a slim Node Alpine runner (floor **≥22.13**; the example pins `node:22-alpine`), runs as a **non-root** user, listens on `HOSTNAME=0.0.0.0` and caller-overridable `PORT` (default `3000`; `EXPOSE` is documentation-only), and provisions sharp's musl runtime (`libc6-compat`) so `next/image` works on Alpine. The image carries a `HEALTHCHECK` that probes a **dedicated cheap liveness route (`/api/health`, no CMS I/O) on the runtime `PORT`** — so a `docker run -e PORT=…` override stays healthy and a CMS/upstream hiccup can't restart-loop a live process — or delegates readiness/liveness to the orchestrator (Out of scope). CI pushes to a registry; the host **pulls and runs** that image — it never builds on the box. (CI is the single build authority.)
+3. **Gates fail-closed through `make`; the gated build is the shipped artifact.** CI runs `make lint` (R-GATE-LINT), `make typecheck` (R-GATE-TYPECHECK) and `make test` (R-GATE-TEST), then builds the image — and **R-GATE-BUILD (`make build`) runs *inside* the builder stage**, so there is exactly one build and it *is* the artifact that ships (never a second raw `next build`, no double build). `make` is the command facade with **no exemption**: the frozen dependency install goes through a `make deps` verb (→ `pnpm install --frozen-lockfile`, the reproducibility contract), not a raw `pnpm` call in the Dockerfile; and because the facade must stay authoritative in-container, **`make` is in both the `deps` and `builder` stages**: `deps` installs it and copies the `Makefile`, and `builder` starts from `deps`. A red gate blocks the image; there is no "deploy anyway." (conventions.md *Quality gates*; ADR-NEXT-S02 Rule 8.)
 4. **Env validated at the boundary, split by build-vs-runtime, and fail-fast at boot.** `process.env` is parsed through Zod (ADR-NEXT-S02 Rule 3), along a strict seam:
-   - **Runtime** secrets/config (`CMS_URL`, `REVALIDATE_SECRET`) arrive as container env at *start* and are **absent during `make build`** — so they are validated **once at process startup, in Next's `instrumentation.ts` `register()` hook**, behind `import 'server-only'`. A top-level module parse is rejected: it would evaluate during R-GATE-BUILD, when the secrets are absent. `register()` runs *after* container start but *before* the server accepts traffic, so a missing/malformed runtime secret **crashes boot** — the container never becomes healthy and never takes a request — instead of throwing deep in an RSC render through the S09 per-request boundary (reserved for data/render failures, not fatal deploy misconfiguration).
+   - **Runtime** secrets/config (`WORDPRESS_API_URL`, `REVALIDATE_SECRET`) arrive as container env at *start* and are **absent during `make build`** — so they are validated **once at process startup, in Next's `instrumentation.ts` `register()` hook**, behind `import 'server-only'`. A top-level module parse is rejected: it would evaluate during R-GATE-BUILD, when the secrets are absent. `register()` runs *after* container start but *before* the server accepts traffic, so a missing/malformed runtime secret **crashes boot** — the container never becomes healthy and never takes a request — instead of throwing deep in an RSC render through the S09 per-request boundary (reserved for data/render failures, not fatal deploy misconfiguration).
    - Build-time **`NEXT_PUBLIC_*`** values are inlined into the client bundle and must be **environment-invariant** (an app name, a feature flag). Anything that varies per environment is a *runtime* value read server-side and passed down as props, **never baked** via `ARG`. SITE_URL is the one exception: static pages carry it in their canonical links, robots.txt and sitemap, so it is a required build argument of the image, and an image build without it fails.
    - Env access stays **inside** service modules (ADR-NEXT-S06), not scattered through routes.
 5. **`outputFileTracingIncludes` captures runtime assets.** Any non-JS file the app reads at request time — e.g. `content/**` MDX — is listed in `outputFileTracingIncludes` so the standalone tracer copies it into the image; otherwise the file-based loader 404s at runtime while working locally.
@@ -44,42 +46,51 @@ A Next.js SSR app must decide how it turns source into a running production proc
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  output: "standalone",                       // S06-R1 — self-contained Node server
+  output: "standalone",                       // Rule 1 — self-contained Node server
   outputFileTracingIncludes: {
-    "/**": ["./content/**/*"],                // S06-R5 — MDX read at request time
+    "/**": ["./content/**/*"],                // Rule 5 — MDX read at request time
   },
-  // S06-R8 — multi-replica ISR adds a shared cacheHandler here
+  // Rule 8 — multi-replica ISR adds a shared cacheHandler here
 }
 export default nextConfig
 ```
 
 ```dockerfile
-# Dockerfile — CI builds this; the host only pulls + runs (Rules 2, 3)
+# dockerfile — CI builds this; the host only pulls + runs (Rules 2, 3)
 FROM node:22-alpine AS deps
 WORKDIR /app
-RUN apk add --no-cache libc6-compat make        # S06-R2/R3 — sharp musl + in-container facade
+# Rules 2, 3 — sharp on musl, and the command facade in the container
+RUN apk add --no-cache libc6-compat make
 COPY Makefile package.json pnpm-lock.yaml ./
-RUN corepack enable && make deps                # S06-R3 — facade verb → frozen install
+# Rule 3 — the facade verb for the frozen install
+RUN corepack enable && make deps
 
-FROM node:22-alpine AS builder
-WORKDIR /app
-RUN corepack enable && apk add --no-cache make  # S06-R3 — facade must exist in-container
-COPY --from=deps /app/node_modules ./node_modules
+# Rule 3 — make and pnpm are already in deps
+FROM deps AS builder
+# Rule 4 — the one build argument
+ARG SITE_URL
+RUN test -n "$SITE_URL" || { echo "SITE_URL is missing"; exit 1; }
+ENV SITE_URL=$SITE_URL
 COPY . .
-RUN make build                                  # S06-R3/R7 — R-GATE-BUILD; the gated build IS the artifact
+# Rules 3, 7 — R-GATE-BUILD; the gated build IS the artifact
+RUN make build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
-RUN apk add --no-cache libc6-compat             # S06-R2 — sharp at request time
-ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+RUN apk add --no-cache libc6-compat
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+# The address again: pages renewed on the server carry the same one
+ARG SITE_URL
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 SITE_URL=$SITE_URL
 COPY --from=builder /app/public ./public
-RUN mkdir -p .next/cache && chown -R nextjs:nodejs .next/cache   # S06-R8 — writable ISR cache
-USER nextjs                                     # S06-R2 — never root
-EXPOSE 3000                                     # docs-only; server binds $PORT
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:${PORT}/api/health || exit 1  # S06-R2
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Rule 8 — writable ISR cache
+RUN mkdir -p .next/cache && chown nextjs:nodejs .next/cache
+# Rule 2 — never root, and a health check that needs no CMS
+USER nextjs
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" || exit 1
 CMD ["node", "server.js"]
 ```
 
@@ -88,28 +99,35 @@ CMD ["node", "server.js"]
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { serverEnv } = await import("@/lib/env")
-    serverEnv()  // S06-R4 — bad runtime config crashes boot, not a request
+    try {
+      serverEnv()
+    } catch (error) {
+      // a throw alone leaves the server up, answering 500 to every request
+      console.error(error instanceof Error ? error.message : error)
+      process.exit(1)
+    }
   }
 }
 ```
 
 ```ts
-// src/lib/env.ts — RUNTIME config: server-only, parsed at startup, not during `make build` (Rule 4)
+// src/lib/env.ts — RUNTIME config: server-only (Rule 4; shortened)
 import "server-only"
 import { z } from "zod"
 
+// The shipped file takes an empty value (`NAME=`) as not set, for all but SITE_URL.
 const ServerEnv = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]),
-  SITE_URL: z.string().url(),                   // env-varying → runtime, never baked
-  CMS_URL: z.string().url(),
-  REVALIDATE_SECRET: z.string().min(1),         // on-demand revalidation auth (S07)
+  CMS_CLIENT: z.enum(["mdx", "wordpress"]).default("mdx"),
+  WORDPRESS_API_URL: z.url().optional(),        // required when CMS_CLIENT=wordpress
+  SITE_URL: z.url().default("http://localhost:3000"),   // the image's build argument (Rule 4)
+  REVALIDATE_SECRET: z.string().optional(),     // for the project's revalidation route (ADR-NEXT-S07)
 })
 
 let cached: z.infer<typeof ServerEnv> | undefined
-export const serverEnv = () => (cached ??= ServerEnv.parse(process.env))  // S06-R4 — memoized; first call is register()
+export const serverEnv = () => (cached ??= ServerEnv.parse(process.env))  // memoized; the shipped file names the wrong variables, never their values
 ```
 
-The remaining pieces follow the same rules and are elided for brevity: the `make deps` verb (`pnpm install --frozen-lockfile`) in the Makefile (Rule 3); the `/api/health` route — `export const dynamic = "force-dynamic"` + `GET = () => new Response("ok")`, liveness with no CMS I/O (Rule 2); the CI workflow — runner-side `make deps` / `lint` / `typecheck` gates, then `docker build`/`push` of an immutable `:$SHA`, with runtime secrets injected at `docker run` (Rules 2, 3, 7); and the build-time `env.client.ts` — a small Zod parse of environment-invariant `NEXT_PUBLIC_*` constants only (Rules 4, 7).
+The remaining pieces follow the same rules and are elided for brevity: the `make deps` verb (`pnpm install --frozen-lockfile`) in the Makefile (Rule 3); the `/api/health` route — `export const dynamic = "force-dynamic"` + `GET = () => new Response("ok")`, liveness with no CMS I/O (Rule 2); the CI workflow — runner-side `make deps` / `lint` / `typecheck` / `test` gates, then `docker build --build-arg SITE_URL=…`/`push` of an immutable `:$SHA`, with runtime secrets injected at `docker run` (Rules 2, 3, 7); and the build-time `env.client.ts`, added with the first `NEXT_PUBLIC_*` value — a small Zod parse of environment-invariant `NEXT_PUBLIC_*` constants only (Rules 4, 7).
 
 ## Out of scope
 
@@ -127,7 +145,7 @@ The remaining pieces follow the same rules and are elided for brevity: the `make
 - Rejected - **Static export (`output: "export"`)**
   - no ISR, Server Actions, or on-demand revalidation; CMS content can't refresh without a full rebuild
 - Rejected - **Baking env-varying `NEXT_PUBLIC_*` per environment**
-  - freezes the site URL etc. into the client bundle, breaking one-image promotion; env-varying values stay runtime-resolved (Rules 4, 7)
+  - freezes an API address etc. into the client bundle, breaking one-image promotion; env-varying values stay runtime-resolved (Rules 4, 7)
 - Rejected - **Validating runtime env lazily at first request (or eagerly at module top-level)**
   - top-level parse throws during R-GATE-BUILD (secrets absent); lazy-at-request surfaces a fatal misconfig through the S09 boundary and can pass a `/`-only healthcheck while every data route 500s. `instrumentation.ts` fails fast at boot instead (Rule 4)
 - Rejected - **`HEALTHCHECK` on `/`**
@@ -140,9 +158,9 @@ The remaining pieces follow the same rules and are elided for brevity: the `make
 ## Consequences
 
 **Positive:**
-- The production artifact is a portable, reproducible container — the same image runs in every environment, promotion is re-pointing a tag, and rollback is re-pointing it back.
+- The production artifact is a portable, reproducible container — the same image runs in every environment that shares its public address, promotion is re-pointing a tag, and rollback is re-pointing it back.
 - CI is the single build authority and R-GATE-BUILD runs inside the image, so the gated build *is* the shipped artifact — a red gate cannot reach production and there is no double build to drift.
-- Fatal misconfiguration fails fast at boot via `instrumentation.ts`, so a broken deploy (e.g. `CMS_URL` unset) never becomes healthy and never takes traffic — not a silently-green container serving request-time 500s.
+- Fatal misconfiguration fails fast at boot via `instrumentation.ts`, so a broken deploy (e.g. `CMS_CLIENT=wordpress` without `WORDPRESS_API_URL`) never becomes healthy and never takes traffic — not a silently-green container serving request-time 500s.
 - Content freshness is decoupled from deploys — an editorial edit revalidates via S07 primitives, never triggering a rebuild.
 
 **Negative:**
@@ -158,5 +176,5 @@ The remaining pieces follow the same rules and are elided for brevity: the `make
 - **Freshness / ISR runtime:** [ADR-NEXT-S07](ADR-NEXT-S07-rendering-performance-seo.md) — the SSG / ISR / revalidation posture this container runs; do not re-decide it here.
 - **Error model:** [ADR-NEXT-S09](ADR-NEXT-S09-error-handling.md) — the per-request boundary (`error.tsx`) is for data/render failures; fatal config errors fail at boot (Rule 4), not through it.
 - **Env inside modules:** [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) — env access lives in the service module, not routes; [ADR-NEXT-S02](ADR-NEXT-S02-frontend-stack.md) Rule 3 — `process.env` validated with Zod at the boundary.
-- **Layout / config files:** [ADR-NEXT-S01](ADR-NEXT-S01-repository-structure.md) — where `next.config`, `Dockerfile`, `instrumentation.ts`, and `content/` sit.
+- **Layout / config files:** [ADR-NEXT-S01](ADR-NEXT-S01-repository-structure.md) — where `next.config`, `dockerfile`, `instrumentation.ts`, and `content/` sit.
 - **Conventions:** [`../conventions.md`](../conventions.md) (*Quality gates* — `make pre-commit` fails closed; the command facade — the frozen install is a `make deps` verb, never an inline package-manager command).

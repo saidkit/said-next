@@ -3,7 +3,9 @@
 Point-in-time records of **why** a non-obvious decision was made. ADRs are history, not live state - read the relevant one when working in that area; **don't preload all of them**, and verify against the actual code (an ADR may have been superseded).
 
 All ADRs here are **STARTER ADRs** (`ADR-NEXT-S0x`) - cross-cutting decisions
-**portable across SAID Next.js projects** (repository anatomy, stack, patterns). This is a starter template, so it ships **no application ADRs**: project- and product-specific decisions live in **feature specs** (`docs/features/NEXT-0x-*.md`), not here.
+**portable across SAID Next.js projects** (repository anatomy, stack, patterns). This is a starter template, so it ships **no application ADRs**: project- and product-specific decisions live in **feature specs** (`docs/features/<FEAT>-<NN>.md`), not here.
+
+**Paths** in the STARTER ADRs start at the app folder, `web/` (`src/lib/` is `web/src/lib/`), except those that start with `docs/`, `server/README.md` or `web/`.
 
 ## Quick Reference
 

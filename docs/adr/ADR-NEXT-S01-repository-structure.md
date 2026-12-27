@@ -21,8 +21,10 @@ A Next.js (App Router) SSR website needs a predictable internal organization so 
 
 ### Canonical layout
 
+The app folder is `web/`; the paths below and in the other STARTER ADRs start there. `components/` and `ds/` are made when the project first needs them.
+
 ```
-project/
+web/
 ├── src/
 │   ├── app/                      # App Router — ROUTES ONLY (thin entry points)
 │   │   ├── layout.tsx            # root layout: fonts→CSS vars, metadata, JSON-LD
@@ -127,7 +129,6 @@ The repo's development process (how work is planned, built, checked and closed) 
 
 ## Related
 
-- **Source:** `said-ts` ADR-NEXT-S01 (monorepo structure), ADR-NEXT-S03 (feature structure).
 - **Instance:** the consuming project realizes this layout via its feature specs (`docs/features/`), which also choose the styling layer.
 - **Feature internals:** ADR-NEXT-S03 (feature structure) — the anatomy of `src/features/<name>/`.
 - **Service modules:** [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) (pure service modules) — the `src/lib/<service>/` seam.

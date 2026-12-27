@@ -37,15 +37,16 @@ No global client store, no client query cache, no client-side router: RSC fetche
 | Styling | One explicit styling layer (project's choice) | Tailwind, a vendored DS, CSS Modules… — exactly one, never two (Rule 4) |
 | Content | File-based MDX under `content/` | Read by a `src/lib/` loader, never inlined in routes |
 | Lint | ESLint (flat config) | `eslint.config.mjs` — single lint authority |
+| Tests | Vitest | `*.test.ts` beside the code; `make test` (Rule 9) |
 | Build / Dev | Next CLI (Turbopack — default), `output: "standalone"` | Self-contained server build; container-deployable |
-| Task runner | `make` | One entry point wrapping dev/build/lint/typecheck/pre-commit |
+| Task runner | `make` | One entry point wrapping dev/build/lint/typecheck/test/pre-commit |
 
 ### Optional additions (add only when a feature needs it)
 
 | Concern | Choice | When |
 |---|---|---|
 | Headless CMS | A provider adapter behind a pure service module (`src/lib/<cms>/`) | Content comes from an external CMS — swap MDX ↔ CMS without touching routes (ADR-NEXT-S06) |
-| Testing | Playwright (e2e) | A non-trivial pure function, service contract, or critical flow needs regression cover |
+| Testing | Playwright (e2e) | A critical flow needs regression cover |
 | Client state | A client provider / state library | State is genuinely shared across the client tree and Context + `useState` no longer suffice (data tree §5) |
 | URL-state helper | nuqs | Many typed query params need syncing and raw `searchParams` parsing gets heavy |
 
@@ -58,7 +59,7 @@ No global client store, no client query cache, no client-side router: RSC fetche
 5. **One path alias: `@/*` → `src/*`.** Cross-directory imports use `@/`; relative imports only within a route/feature folder; never `../../` across the tree. Next reads the alias from `tsconfig.json` natively — no bundler alias config needed.
 6. **Build to `output: "standalone"` via the Next CLI (Turbopack is the default bundler).** The build is a self-contained Node server (container-deployable), not a static export; routes that can be static still prerender, but standalone is the server posture.
 7. **Content is file-based and loaded through `src/lib/`.** MDX lives under `content/`, read by a loader module — never inlined in routes. An external CMS is an *adapter behind the same seam* (ADR-NEXT-S06), not a second content path bolted onto routes.
-8. **Commands run through `make`.** `make dev` · `make build` · `make lint` · `make typecheck` · `make pre-commit` (= lint + typecheck + build). Agents and CI call these, not raw package-manager invocations; the runner is the stable contract over the underlying CLI.
+8. **Commands run through `make`.** `make dev`, `make build`, `make lint`, `make typecheck`, `make test`, `make pre-commit` (= lint + typecheck + test + build). Agents and CI call these, not raw package-manager invocations; the runner is the stable contract over the underlying CLI.
 9. **Add beyond the core only on need.** A client-state library, nuqs, an e2e runner, or a CMS adapter enters when a feature requires it (see Optional additions) — never preinstalled "just in case." The unit test runner is the exception: Vitest ships with the starter, so `make test` works from the first clone.
 
 ## Where data and state live (the RSC data tree)
@@ -67,7 +68,7 @@ The SPA "decide which store owns this" question is replaced by "*where in the re
 
 1. **Server data** (anything fetched/read — CMS, files, a DB) → fetch in a **Server Component or a feature `server/` module**; dedup within the request with React `cache()`. No client fetch, no client cache.
 2. **Mutations** (writes, form submits) → a **Server Action**, with its input parsed by **Zod** at the action boundary; revalidate with `revalidatePath` / `revalidateTag`. (A route handler is the alternative when a non-form HTTP endpoint is needed.)
-3. **URL state** (filters, pagination, tabs, active item) → **`searchParams`** read in the Server Component — shareable, bookmarkable, and reload-surviving for free. Reach for **nuqs** only when typed multi-param sync gets heavy.
+3. **URL state** (filters, pagination, tabs, active item) → **`searchParams`** read in the Server Component — shareable, bookmarkable, and reload-surviving for free. Reading it makes the page render per request, so the pages of a static list are a path instead (`/blog/page/2`), and the list stays static. Reach for **nuqs** only when typed multi-param sync gets heavy.
 4. **Local interactivity** (open/closed, hover, input focus, one widget's state) → **`"use client"` + `useState`/`useReducer`** at the leaf component.
 5. **Cross-component client state** (genuinely shared across the client tree) → a **client provider (Context)**, added *only* when sharing is real. **No global store by default.**
 
@@ -127,7 +128,6 @@ Add a provider **only** when data tree §5 is real — a `"use client"` componen
 
 ## Related
 
-- **Source:** said-web ADR-NEXT-S02 (Vite + React SPA frontend stack) — re-cast to this Next.js 16 RSC stack.
 - **Repository structure:** [ADR-NEXT-S01](ADR-NEXT-S01-repository-structure.md) — where the stack's code lives (`src/app/`, `src/features/`, `src/lib/`).
 - **Feature internals:** ADR-NEXT-S03 (feature structure) — the anatomy of `src/features/<name>/` the stack composes.
 - **Service modules:** [ADR-NEXT-S06](ADR-NEXT-S06-pure-service-modules.md) — external systems (a CMS, …) behind a contract; the optional-CMS seam.
