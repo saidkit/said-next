@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { loadPosts } from "@/features/blog";
 import { serverEnv } from "@/lib/env";
 
+// Renewed like the blog pages: a server switched to a CMS must list its posts too.
+export const revalidate = 3600;
+
 // Generated from the content contract + route map (ADR-NEXT-S07), not hand-maintained.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = serverEnv().SITE_URL.replace(/\/$/, "");

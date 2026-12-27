@@ -5,7 +5,9 @@
 #
 # SITE_URL is required: the static pages carry it in their canonical links,
 # robots.txt and sitemap.xml, so each public address has its own image. Every
-# other value (see .env.example) is given to `docker run`.
+# other value (see .env.example) is given to `docker run`. With CMS_CLIENT=wordpress
+# given there, the blog index and the sitemap built from web/content/ are served
+# until their hourly renewal.
 
 # --- Dependencies ------------------------------------------------------------
 FROM node:22-alpine AS deps
