@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     "/**": ["./content/**/*"],
   },
   compress: true,
+  // `next dev` would write its own AGENTS.md here; the agent guide of this repo is CLAUDE.md.
+  agentRules: false,
   // Critical-CSS inlining (Critters) — trims render-blocking CSS on first paint.
   experimental: {
     optimizeCss: true,
