@@ -29,7 +29,7 @@ Keep the `Makefile` comments and the rules below in sync.
 ## Bundle (`applies-to: any` — run at every task close)
 
 ```bash
-make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-BUILD, fails closed
+make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-TEST → R-GATE-BUILD, fails closed
 ```
 
 ---
@@ -55,6 +55,17 @@ make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-BUILD, fails cl
   make typecheck
   ```
   Exit 0.
+
+## R-GATE-TEST — Tests pass
+
+- **source:** runtime convention (`Makefile` `test` → `package.json` `test` → `vitest run`)
+- **applies-to:** `any`
+- **summary:** Every test passes; tests lie beside the code they cover (`*.test.ts`).
+- **verify:**
+  ```bash
+  make test
+  ```
+  Exit 0. For one test while working: `make test-one K=<name pattern>`; a pattern that matches nothing fails.
 
 ## R-GATE-BUILD — Production build succeeds
 
@@ -82,12 +93,11 @@ passive pointer is skippable by an agent under long context, so the starter ship
   make pre-commit
   ```
 - **CI** → one step running `make pre-commit` on every PR.
-- **`/said:review-qa`** → once a feature, runs the lane's `SAID.commands:` line, `make pre-commit`, which holds the three gates.
+- **`/said:review-qa`** → once a feature, runs the lane's `SAID.commands:` line, `make pre-commit`, which holds the four gates.
   A task's close runs the same command.
 
 ## Optional gates (add as the starter grows)
 
-- **R-GATE-TEST** → `make test` — when a test runner is added.
 - **R-GATE-KNIP** → `make knip` — dead-code / unused-export detection.
 
 Each new gate: add the `R-GATE-*` rule here, add a `Makefile` target with the rule

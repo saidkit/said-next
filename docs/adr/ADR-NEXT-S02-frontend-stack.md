@@ -45,7 +45,7 @@ No global client store, no client query cache, no client-side router: RSC fetche
 | Concern | Choice | When |
 |---|---|---|
 | Headless CMS | A provider adapter behind a pure service module (`src/lib/<cms>/`) | Content comes from an external CMS — swap MDX ↔ CMS without touching routes (ADR-NEXT-S06) |
-| Testing | Vitest (unit) / Playwright (e2e) | A non-trivial pure function, service contract, or critical flow needs regression cover |
+| Testing | Playwright (e2e) | A non-trivial pure function, service contract, or critical flow needs regression cover |
 | Client state | A client provider / state library | State is genuinely shared across the client tree and Context + `useState` no longer suffice (data tree §5) |
 | URL-state helper | nuqs | Many typed query params need syncing and raw `searchParams` parsing gets heavy |
 
@@ -59,7 +59,7 @@ No global client store, no client query cache, no client-side router: RSC fetche
 6. **Build to `output: "standalone"` via the Next CLI (Turbopack is the default bundler).** The build is a self-contained Node server (container-deployable), not a static export; routes that can be static still prerender, but standalone is the server posture.
 7. **Content is file-based and loaded through `src/lib/`.** MDX lives under `content/`, read by a loader module — never inlined in routes. An external CMS is an *adapter behind the same seam* (ADR-NEXT-S06), not a second content path bolted onto routes.
 8. **Commands run through `make`.** `make dev` · `make build` · `make lint` · `make typecheck` · `make pre-commit` (= lint + typecheck + build). Agents and CI call these, not raw package-manager invocations; the runner is the stable contract over the underlying CLI.
-9. **Add beyond the core only on need.** A test runner, a client-state library, nuqs, or a CMS adapter enters when a feature requires it (see Optional additions) — never preinstalled "just in case."
+9. **Add beyond the core only on need.** A client-state library, nuqs, an e2e runner, or a CMS adapter enters when a feature requires it (see Optional additions) — never preinstalled "just in case." The unit test runner is the exception: Vitest ships with the starter, so `make test` works from the first clone.
 
 ## Where data and state live (the RSC data tree)
 

@@ -374,7 +374,7 @@ Before marking a task complete, pass the `applies-to: any` gates in
 [`qa/feature-qa-checklist.md`](qa/feature-qa-checklist.md):
 
 ```bash
-make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-BUILD, fails closed
+make pre-commit    # R-GATE-LINT → R-GATE-TYPECHECK → R-GATE-TEST → R-GATE-BUILD, fails closed
 ```
 
 `make` is the command facade (→ `package.json` scripts); never inline a package-manager command in the docs. Concrete commands live in the `Makefile`.
