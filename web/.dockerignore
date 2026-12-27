@@ -2,3 +2,8 @@
 .github
 node_modules
 .next
+*.tsbuildinfo
+.DS_Store
+# Local settings and secrets never enter the image.
+.env*
+!.env.example

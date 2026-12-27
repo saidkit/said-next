@@ -1,55 +1,44 @@
-# ============================================
-# Dependencies Stage
-# ============================================
-FROM node:20-alpine AS deps
-WORKDIR /app
-# Enable corepack (for managing package manager versions)
-RUN corepack enable
-# Copy package management files
-COPY package.json pnpm-lock.yaml* ./
-# Install dependencies using cache mount
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store/v3 \
-  pnpm install --frozen-lockfile
+# The production image: a standalone Next.js server (ADR-NEXT-S10).
+#
+#   docker build --build-arg SITE_URL=https://www.example.com -t my-site .
+#   docker run -p 3000:3000 my-site
+#
+# SITE_URL is required: the static pages carry it in their canonical links,
+# robots.txt and sitemap.xml, so each public address has its own image. Every
+# other value (see .env.example) is given to `docker run`.
 
-# ============================================
-# Build Stage
-# ============================================
-FROM node:20-alpine AS builder
+# --- Dependencies ------------------------------------------------------------
+FROM node:22-alpine AS deps
 WORKDIR /app
-# Enable corepack
-RUN corepack enable
-# Copy node_modules from dependencies stage
-COPY --from=deps /app/node_modules ./node_modules
-# Copy all source code
+# libc6-compat: sharp on Alpine. make: the commands are the same as outside.
+RUN apk add --no-cache libc6-compat make
+COPY Makefile package.json pnpm-lock.yaml ./
+RUN corepack enable && make deps
+
+# --- Build (from deps, so pnpm and make are already there) ---------------------
+FROM deps AS builder
+ARG SITE_URL
+RUN test -n "$SITE_URL" || { \
+  echo "SITE_URL is missing. Give the public address of the site: docker build --build-arg SITE_URL=https://www.example.com ."; \
+  exit 1; }
+ENV NEXT_TELEMETRY_DISABLED=1 SITE_URL=$SITE_URL
 COPY . .
-# Disable Next.js telemetry
-ENV NEXT_TELEMETRY_DISABLED=1
-# Build the application
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store/v3 \
-  pnpm build
+RUN make build
 
-# ============================================
-# Runtime Stage
-# ============================================
-FROM node:20-alpine AS runner
+# --- Runtime -------------------------------------------------------------------
+FROM node:22-alpine AS runner
 WORKDIR /app
-# Set production environment
-ENV NODE_ENV=production
-# Disable Next.js telemetry
-ENV NEXT_TELEMETRY_DISABLED=1
-# Create system user group and user (for secure execution)
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-# Copy necessary files from build stage
+RUN apk add --no-cache libc6-compat
+RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
+# The address again: pages renewed on the running server must carry the same one.
+ARG SITE_URL
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 SITE_URL=$SITE_URL
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-# Switch to non-root user
+# Renewed pages are written here (ISR).
+RUN mkdir -p .next/cache && chown nextjs:nodejs .next/cache
 USER nextjs
-# Expose port
 EXPOSE 3000
-# Set port and hostname
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-# Start the application
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" || exit 1
 CMD ["node", "server.js"]

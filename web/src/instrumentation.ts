@@ -6,6 +6,12 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { serverEnv } = await import("@/lib/env");
-    serverEnv();
+    try {
+      serverEnv();
+    } catch (error) {
+      // Next would keep the server up and answer 500 to every request.
+      console.error(error instanceof Error ? error.message : error);
+      process.exit(1);
+    }
   }
 }

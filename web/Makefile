@@ -9,7 +9,7 @@
 # `make <that target>`. Keep these comments in sync with the checklist.
 
 .DEFAULT_GOAL := help
-.PHONY: help dev start lint install typecheck test test-one build pre-commit verify
+.PHONY: help dev start lint install deps typecheck test test-one build pre-commit verify
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -24,6 +24,9 @@ start: ## Serve the production build
 
 install: ## Run installation
 	pnpm install
+
+deps: ## Install exactly what the lockfile says (CI, container)
+	pnpm install --frozen-lockfile
 
 # --- Quality gates (verify: actions live in docs/qa/feature-qa-checklist.md) -
 # R-GATE-LINT — ESLint reports no errors.            verify: `make lint` exits 0.

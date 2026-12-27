@@ -27,5 +27,14 @@ let cached: ServerEnv | undefined;
 
 /** Memoized; first call is `instrumentation.register()` at boot, so a bad config fails startup. */
 export function serverEnv(): ServerEnv {
-  return (cached ??= ServerEnv.parse(process.env));
+  return (cached ??= parseEnv());
+}
+
+/** Names what is wrong and never the value: the text goes to the log. */
+function parseEnv(): ServerEnv {
+  const parsed = ServerEnv.safeParse(process.env);
+  if (parsed.success) return parsed.data;
+  const names = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))];
+  const problems = names.map((name) => `${name} is ${process.env[name] ? "not valid" : "missing"}`);
+  throw new Error(`Wrong environment: ${problems.join(", ")}. See .env.example.`);
 }
