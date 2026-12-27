@@ -1,8 +1,8 @@
 # Feature QA Checklist (non-UX) — said-nextjs starter
 
 > **Starter-wiring stub.** The non-UX QA contract for the said-nextjs starter:
-> project-wide quality gates expressed as `R-GATE-*` rules. Companion to a future
-> `feature-ux-checklist.md` (visual / interaction / screen-shape rules). Consumed by
+> project-wide quality gates expressed as `R-GATE-*` rules. Companion to
+> `docs/ux/feature-ux-checklist.md` (visual / interaction / screen-shape rules). Consumed by
 > `/said:review-qa` (Inspect's hygiene gate) and by `make pre-commit` (husky + CI).
 >
 > **This file is the only place gate `verify:` actions live.** `CLAUDE.md` names the
@@ -12,7 +12,7 @@
 
 Each rule carries five fields:
 
-- **id** — stable handle the QA report / commits / `Refs:` lines cite (`R-GATE-LINT`, …).
+- **id** — stable handle the QA report, commits and tasks cite (`R-GATE-LINT`, …).
 - **source** — canonical source (ADR file or runtime convention).
 - **applies-to** — which task shapes the rule fires for. `any` fires on every task.
 - **summary** — one-line statement.
@@ -82,7 +82,8 @@ passive pointer is skippable by an agent under long context, so the starter ship
   make pre-commit
   ```
 - **CI** → one step running `make pre-commit` on every PR.
-- **`/said:review-qa`** → reads this file at task close and runs each rule's `verify:`.
+- **`/said:review-qa`** → once a feature, runs the lane's `SAID.commands:` line, `make pre-commit`, which holds the three gates.
+  A task's close runs the same command.
 
 ## Optional gates (add as the starter grows)
 

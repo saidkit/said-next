@@ -17,7 +17,7 @@ Feature specs and append-only task logs live here.
 Feature authoring principles per SAID workflow:
 
 - **New feature**: `/said:architect <scope-path>` - Act's Architect step generates spec + initial tasks log from a scope.md
-- **New task on existing feature**: `/said:add-task <feature-id> [bug] [app=<APP>] [priority=High|Medium|Low]`
+- **New task on existing feature**: `/said:add-task <feature-id> [bug] [lane=<LANE>]`
 - **Act**: `/said:impl <task-id>` - drives Phase A (Classify + Inventory) → Phase B (Build) → Phase C (Verify + close)
 
 ## Related
@@ -25,5 +25,4 @@ Feature authoring principles per SAID workflow:
 - `template.md` - feature-spec stencil
 - `template-tasks.md` - task-log stencil + authoring discipline + working-folder-vs-task-body notion
 - `docs/adr/README.md` - ADR registry (decisions + relationships)
-- `docs/screens/` - durable per-screen specs (cited from task body Refs / Reading list)
 - `docs/ux/` - UX shape specs (lists / shell / form / errors)

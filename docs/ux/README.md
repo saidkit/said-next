@@ -2,7 +2,7 @@
 
 Durable, per-screen UX contracts — the *shape* a screen must have (header band,
 panes, fields, columns, filters, actions, and empty/loading/error states),
-independent of visual styling. Cited from feature specs and task `Reading list` / `Refs`.
+independent of visual styling. Cited from feature specs (`## Sources`) and tasks.
 
 ## Why separate from feature specs
 

@@ -3,7 +3,7 @@
 **Date:** 2026-06-23
 **Status:** Accepted
 **Amended:** 2026-12-17 (said-next 0.3.0: the process is a file `CLAUDE.md` imports)
-**Amended:** 2026-12-27 (said-next 0.3.1: the starter ships the import as a TODO that a project replaces at setup; of the said skills only `/said:setup` checks `## Process`)
+**Amended:** 2026-12-27 (said-next 0.4.0: the starter ships the import as a TODO that a project replaces at setup; of the said skills only `/said:setup` checks `## Process`)
 **Class:** System (portable across Next.js SSR web projects)
 
 ## Problem

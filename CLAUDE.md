@@ -14,7 +14,7 @@ SAID lane definition. Every path below is relative to this lane's root.
 - SAID.id-shape:     <FEAT><NN>-NEXT-<NN>
 - SAID.adr-prefix:   ADR-NEXT-*
 - SAID.surface:      web
-- SAID.reviewers:    [web-ux, completeness]
+- SAID.reviewers:    [web-ux]
 - SAID.commands:     cd web && make pre-commit
 - SAID.profile:      code
 
@@ -114,9 +114,9 @@ This table binds SAID STARTER ADRs shortnames -> this lane's concrete ADR file
 
 | SAID shortname | This project's ADR file | Consumed by |
 |---|---|---|
-| earn-its-place-ADR | — not yet promoted to an ADR; the threshold is stated in `docs/adr/README.md` ("affects multiple features or is hard to reverse") | `/said:review-qa`, `/said:debrief` |
-| feature-structure-ADR | `docs/adr/ADR-NEXT-S03-feature-structure.md` | a lane's rule lines / a task's `Refs:` |
-| service-adapter-ADR | `docs/adr/ADR-NEXT-S06-pure-service-modules.md` | a lane's rule lines / a task's `Refs:` |
+| earn-its-place-ADR | — not yet promoted to an ADR; the threshold is stated in `docs/adr/README.md` ("affects multiple features or is hard to reverse") | `/said:review-qa` |
+| feature-structure-ADR | `docs/adr/ADR-NEXT-S03-feature-structure.md` | a lane's rule lines / a task that cites it |
+| service-adapter-ADR | `docs/adr/ADR-NEXT-S06-pure-service-modules.md` | a lane's rule lines / a task that cites it |
 
 ## Claude Code Reminders
 - **Before each implementation step, re-read `## Earned rules` and name the ids you apply.**

@@ -69,7 +69,8 @@ make pre-commit   # all gates
 1. Update `web/package.json` name, `docs/idea.md`, and `docs/vision.md`.
 2. Replace the seed post in `web/content/blog/`; wire your CMS via `web/.env` + `server/`.
 3. Pick a styling layer (`web/src/app/globals.css` is intentionally minimal - ADR-NEXT-S02).
-4. Read `CLAUDE.md`, then `docs/adr/README.md` for the decision landscape.
+4. **Switch the process on:** run `/said:setup --fix` (the `said` plugin 1.0.1 or later). It offers `docs/process-said.md` or a process file of your own, and on your yes writes the import line in place of the TODO under `## Process` in `CLAUDE.md`. Until then `/said:setup` reports a BLOCKER.
+5. Read `CLAUDE.md`, then `docs/adr/README.md` for the decision landscape.
 
 ## License
 

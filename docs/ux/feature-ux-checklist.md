@@ -1,8 +1,14 @@
 # Feature UX checklist
 
-Mechanical per-screen UX gate. `/said:review-ux` runs each applicable rule against a
-changed screen and returns PASS / FAIL / SOFT-FLAG with `file:line` (or Playwright)
-evidence. Rules are tagged by screen shape so only the relevant ones apply.
+Mechanical per-screen UX gate. `/said:review-ux <feature-id>` runs once a feature, after `/said:review-feature`:
+it checks each applicable rule against every screen the feature added or changed and returns PASS / FAIL / SOFT-FLAG
+with `file:line` (or Playwright) evidence. Rules are tagged by screen shape so only the relevant ones apply:
+`any` (every screen), `list`, `form`.
+
+## Reference screens
+
+Name here, by shape, the address of the screen a new one is compared with, for example `list: /blog`. None is named
+in the starter, so none is compared.
 
 ## applies-to: any
 

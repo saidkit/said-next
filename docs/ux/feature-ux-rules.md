@@ -1,13 +1,13 @@
 # Surface-contract rules — `web` surface
 
-<!-- SC-HEADER: feature-ux-rules · surface=web · token UXR-WEB-7C1 · 7 rules
+<!-- SC-HEADER: feature-ux-rules, surface=web, token UXR-WEB-7C1, 7 rules
      Proof-of-load sentinel (the SAID consume contract): a consumer LOADs this file WHOLE and echoes
-     `UXR-WEB-7C1 · 7 rules` before reasoning over it. token + count are both required;
+     `UXR-WEB-7C1, 7 rules` before reasoning over it. token + count are both required;
      count = the number of `R-WEB-*` entries in the registry below (obtainable only by reading).
-     No token/count echoed → the consumer HALTs. Never grep/derive a single entry. -->
+     A missing token or count is a remark. Never grep/derive a single entry. -->
 
 **Surface:** `web` — Next.js SSR screens (App Router). Verified by the `web-ux` Checker
-(browser walk against `feature-ux-checklist.md`) + the `completeness` oracle.
+(browser walk against `feature-ux-checklist.md`), once a feature, by `/said:review-ux <feature-id>`.
 
 This is the `web` lane's instantiation of the surface-contract **rule registry** (the SAID consume contract).
 It is the read-target `add-task` / `architect` / `impl` consume to author task Acceptance — the
@@ -58,7 +58,7 @@ the prose — the implementer opens this registry):
 
 ## The Checker verdict artifact (L1) — the SAID surface-Checker model
 
-Every Checker run writes `docs/working/<id>/review-<checker-id>-<task>.md` with a machine-checkable
+The Checker's one run a feature writes `docs/working/<feature-id>/review-<checker-id>-<feature-id>.md` with a machine-checkable
 header the L2 oracle (`said_status.py --reviewer-gate`) validates — existence is necessary, never
 sufficient:
 
@@ -74,23 +74,3 @@ The oracle checks `verdict == PASS`, `capture-evidence-ref` resolves to a presen
 `target-sha == HEAD`; for a deterministic-family Checker it also recomputes. A fabricated `PASS` with
 a dangling capture / a stale sha is caught. The `web-ux` Checker (agent-form, `said-judge:
 comparative`, `said-capture: browser`) ships with the `said` plugin — this lane names it, authors nothing.
-
-## The `completeness` Checker (the uxtoc basis→contract lifecycle) — recipe-form instance
-
-The uxtoc basis→contract lifecycle's accept-time check, a **recipe-form** Checker (so the gate mechanism
-does not fork):
-
-```
-said-checker:   completeness
-said-governs:   surface=web             # fires on a feature that bears a surface (per the feature `Surface:`)
-said-capture:   process-spawn          # oracle-tier containers observed by executing the surface's own probe read-only (from the capture manifest's per-unit cmd:); non-oracle containers stay declared-evidence in the same manifest, which remains the cited capture-evidence-ref
-said-judge:     oracle
-said-recompute: python3 "$SAID_PLUGIN_ROOT/skills/board/said_completeness.py"   # designed ⊆ (built ∪ accounted-drops)
-said-env:       SAID_GRAMMAR;SAID_SURFACE   # the per-surface lane grammar path (docs/ux/feature-ux-grammar.md) + section selector, injected by the oracle; the check reads unit + containers + attribute set from it
-```
-
-- **Applicability** — the feature-level bearing gate: bears-surface + outline present → CHECK; bears-surface + outline **missing** → FAIL; `Surface: none` → SKIP.
-- **Judge = `oracle`** — the L2 oracle **recomputes** the set comparison from the outline + evidence rather than trusting the L1 `verdict`, so a fabricated `PASS` fails recompute.
-- **L1 verdict authoring (recipe-form has no agent)** — an agent-form Checker's subagent writes its `review-<checker-id>-<task>.md`; the recipe-form completeness Checker has **no subagent**, so the implementer authors `docs/working/<id>/review-completeness-<id>.md` at task close from the recompute result: `checker-id: completeness`, `target-sha: <HEAD sha>`, `capture-evidence-ref: <the capture manifest, relative to the working dir>`, `verdict: PASS|FAIL` (per the recompute's exit), `timestamp: <ISO-8601>`. Because Judge = oracle (above) recomputes it, a hand-written verdict cannot bluff — the authoring is a recorded step, not a trusted one.
-- **DESIGNED (re-derived)** — parsed from the single source `docs/working/<feature>/toc.md` via the **element-projection RULE** (the plugin's medium-agnostic rule) + the **injected lane grammar** (`SAID_GRAMMAR`/`SAID_SURFACE` → `docs/ux/feature-ux-grammar.md`): a `## <unit> <ID> - ...` line opens a unit (the `unit` word from the grammar — here `Screen`); an element is a valueless keyed line under one of the grammar's declared containers, UNLESS its key is in the grammar's **attribute set** or **not-elements** scaffolding set (then it is a non-element group and does not disqualify its parent from being a leaf). DESIGNED is a set of unit-qualified `(unit, key)` pairs, re-derived from `toc.md` + the grammar every run — never from a persisted intermediate.
-- **Charter** — the Checker READS `toc.md` + the grammar + the built evidence, never writes them. **No toc seal** — the operator hand-edits `toc.md` freely and no check fails on a legitimate design edit (the retired `toc-checksum:` self-cert fought the operator-editable substrate and was same-count-blind). The two bounded exceptions are the machine-written `grammar:<token>` stamp (cross-checked at verify; an absent stamp FAILs, so the wrong-grammar tooth is not opt-out by deletion) and a unit yielding zero designed elements (a hollow FAIL). No intermediate is persisted.

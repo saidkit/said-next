@@ -1,10 +1,9 @@
 # Surface-contract element grammar - `web` surface
 
 **Surface:** `web` - Next.js SSR screens (App Router). This is the element **grammar** the `uxtoc`
-skill consumes to walk a web feature/screen spec into a design outline, and the `completeness` check
-consumes to derive DESIGNED. The engine skill carries no surface vocabulary: it LOADs this section
-WHOLE (selected by the consuming lane's `SAID.surface:`), echoes the SC-HEADER `token,count`, and
-reasons only over what it loaded. A different surface (cli, api, native) declares its own section; the
+skill consumes to walk a web feature/screen spec into a design outline. The engine skill
+carries no surface vocabulary: it LOADs this section WHOLE (selected by the consuming lane's
+`SAID.surface:`), echoes the SC-HEADER `token,count`, and reasons only over what it loaded. A different surface (cli, api, native) declares its own section; the
 engine is medium-agnostic and owns only the projection RULE (`element-projection.md`).
 
 Schema: the `SC-HEADER` fields are **comma-separated** `key=value`, and the multi-value keys in
@@ -48,29 +47,9 @@ element.
 (a `status` column and a `status` section), qualify one (`status-col`) so the projection keeps the two
 distinct and a screen never silently collapses two elements into one.
 
-## Trust tiers (declaration-bound)
-
-The completeness capture's guarantee is a property of the container, declared here (not decided at
-capture time):
-
-`oracle-containers:` (below) declares the containers intended to be verified author-independently by a
-web capture probe (a DOM/route walk the front lane supplies under its own cycle).
-
-- **web oracle tier (intended)** - a container in `oracle-containers` is verified author-independently
-  when the capture manifest declares a per-unit `cmd:` (a front-supplied read-only DOM/route probe):
-  the engine runs that probe as given (the front owns its read-only-ness - there is no universal
-  `--help` short-circuit for web) and checks each designed element against the built keys it lists.
-- **declared-evidence (the honest default here)** - absent a probe, a web container falls to the
-  capture manifest (`## <unit-key>` / `built: <key>`); the verdict reports it as manifest AND WARNs
-  which oracle-intended containers fell to declared-evidence, so a reader knows those elements are
-  author-trusted (manifest), not author-independently verified. This is a legitimate honest fallback,
-  not a FAIL - a web adopter runs the gate green today; the WARN owns the coverage ceiling until a
-  front supplies a probe.
-
 ## Machine-readable
 attributes: title;type;label;render;hidden;required;route
 not-elements: Sorts;Empty state
-oracle-containers: Columns;Sections;Row actions
 
 ## Unit-spec stencil
 
@@ -93,7 +72,7 @@ A web screen lives inline in its feature spec as a `### Screen <ID>` sub-section
         - type: <action type>
 
 A container with nothing to state is written `<container>: none - <reason>` (the explicit-empty
-idiom, an operator-owned outline convention); a screen yielding zero designed elements is a hollow FAIL.
+idiom, an operator-owned outline convention).
 
 ## Determinism
 The projection over this grammar is purely structural over the closed container + attribute sets - no

@@ -1,68 +1,34 @@
 # <FEAT>-<NN>: [Feature Name]
 
-**Surface:** `<medium | none>` — inherits the lane `SAID.surface:` (`web`); set `none` to opt this feature out of the uxtoc basis→contract lifecycle (`architect` folds no outline into §AC and the accept-time `completeness` Checker SKIPs). A surface-bearing feature with a persisted outline is CHECKed; one whose outline is *missing* FAILs — absence is never a silent skip (the SAID uxtoc basis→contract lifecycle).
+**Surface:** `<web | none>`
 
-## Context to load alongside this spec
-- `docs/ux/<spec>.md` - <why it applies>
-- `docs/adr/<ADR-NEXT-XXX>.md` - <why it applies>
-- `src/features/<related>/` - <related code>
-- `docs/features/<FEAT>-<NN>.tasks.md` - implementation log
+<!-- Surface: write the line only when the feature differs from the lane's `SAID.surface:`; no line = the lane's medium.
+     `none` = the feature ships no page or screen (content tooling, a build step): the lane's Checker skips it. A `web`
+     feature is reviewed against `docs/ux/feature-ux-rules.md` and `docs/ux/feature-ux-checklist.md`. -->
 
-(Load these before authoring or modifying code in this feature.)
+## Purpose
+[Who is stuck today, on what, and what changes for them once this is built. One short paragraph.]
 
-## What & Why
-**User Story:** As a [user], I want [goal] so that [benefit]
-**Business Value:** [Why this matters]
+## Non-goals
+- [What a reader could expect here and will not get.]
+
+## Sources
+<!-- At most five: the documents that rule this feature (an ADR, a UX rule file, an upstream spec, a decision ledger, a sibling feature). -->
+- `docs/adr/<ADR-NEXT-XXX>.md` - [why it rules this feature]
 
 ## Requirements
-
-### Functional Requirements
-- [ ] [Core functionality requirement 1]
-- [ ] [Core functionality requirement 2]
-- [ ] [Core functionality requirement 3]
-
-### UI/UX Requirements
-- [ ] Screen: [ScreenName] - [what it displays, how user reaches it]
-- [ ] Components: [ComponentName] - [what it renders, key interactions]
-- [ ] State: [server via TanStack Query / client via Zustand / form via RHF]
-- [ ] [User interaction flow]
-
-### API Integration
-- [ ] Endpoints consumed: [METHOD /path - purpose]
-- [ ] Response types: [shape]
-- [ ] Error handling: [toast? inline? retry?]
-
-### Performance
-- [ ] [Render performance / bundle impact / data volume considerations]
-
-## Acceptance Criteria
-```gherkin
-Given [initial state]
-When [user action]
-Then [expected outcome]
-
-And [additional condition]
-Then [additional outcome]
-```
-
-## Definition of Done
-
-See quality gates in `CLAUDE.md`.
-
-## Feature Tasks
-
-<!-- Optional: for features that discover subtasks during implementation.
-     Keep the summary table here; put detailed analysis in a companion file.
-     Create: <FEAT>-<NN>.tasks.md (same directory, same prefix).
-
-| Task | Title | Status |
-|---|---|---|
-| <FEAT><NN>-NEXT-01 | [Short title] | Fixed / Open / Defer |
-
-Detailed task log: [<FEAT>-<NN>.tasks.md](<FEAT>-<NN>.tasks.md)
--->
-
-## Related
-- **ADRs:** [Link to relevant architectural decisions]
-- **Features:** [Link to dependent/related features]
-- **Issues:** [Link to GitHub issues/tickets]
+<!-- One line a requirement: the end state seen from outside, present tense, never how it is built, with every surface
+     where it shows (a page, a form, a route handler, the head of a page, a content file the author edits, a command). Then one to three acceptance lines,
+     each a thing to observe; every surface the requirement names is in one of them. A number is never reused; a later
+     requirement takes the next one.
+     Name a surface exactly: a page by its route, how it renders (static, ISR with its interval, per request) and its
+     loading, empty and error states; a route handler by its method, path, status and body; a content file by its folder
+     and fields; an external service (a CMS, an API) by what it is used for and how it signs in.
+     A limit (first-load JavaScript, layout shift, response time) is a requirement with its number.
+     A screen described part by part goes under the requirements as `### Screen <ID>`, by the stencil in
+     `docs/ux/feature-ux-grammar.md`. -->
+- **R1 - [What is true once this is built, on which surfaces, with the rule that governs it, if any.]**
+  - [ ] [On surface A the user does X and sees Y; surface B, the command, prints Z.]
+  - [ ] [The near miss: what must not happen.]
+- **R2 - [The next end state, and where it shows.]**
+  - [ ] [How a reader of this line alone checks it.]
