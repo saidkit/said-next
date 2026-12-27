@@ -18,7 +18,7 @@ Boots in **MDX mode** by default - the seed post in `web/content/blog/` renders 
 ### Documentation (`docs/`)
 - **`CLAUDE.md`** - AI development guide (entry point for Claude Code)
 - **`conventions.md`** - code patterns, the RSC boundary, import rules
-- **`process-<id>.md`** - the process this repo runs, imported by `CLAUDE.md` § Process; replace or switch it off there
+- **`process-<id>.md`** - the process this repo runs, imported by `CLAUDE.md` § Process; the starter ships a TODO there, a project replaces it at setup (`/said:setup --fix`)
 - **`idea.md` / `vision.md`** - project context templates
 - **`adr/ADR-NEXT-SXX`** - STARTER ADRs, provided by the starter (repo structure, stack, features, versions and upgrades, service modules, DI, deployment, rendering/SEO, client state, error handling, release procedure)
 - **`features/`, `ux/`, `qa/`** - feature-spec + task-log stencils, UX shape specs, quality-gate checklists
