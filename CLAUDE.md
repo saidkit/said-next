@@ -5,7 +5,7 @@ SAID lane definition. Every path below is relative to this lane's root.
 
 - SAID.lane:         said-next
 - SAID.version:      said@1.0.1
-- SAID.starter:      said-next@0.5.0
+- SAID.starter:      said-next@0.6.0
 - SAID.docs-root:    docs/
 - SAID.mounts:       [web/, server/]
 - SAID.feature-spec: docs/features/<id>.md

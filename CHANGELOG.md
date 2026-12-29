@@ -2,6 +2,13 @@
 
 The releases of this Next.js SAID starter, newest first. A cloned project records which release it is based on in its `## Lane` block (`SAID.starter:`, beside `SAID.version:` for the said plugin); this file says what each release is.
 
+## said-next@0.6.0 - 2026-12-29
+
+Playbook: `upgrade/said-next-0.6.0.md` (rollout `said-next-0.6.0`). It needs said 1.3.0 or later.
+
+- `docs/features/template.md` and `template-tasks.md`: a requirement has a full id, `REQ-<feature>-<NN>-<two to five words>`, where they showed `R1`. A feature opened under `R<n>` is finished under `R<n>`.
+- `upgrade/said-next-0.6.0.md` (new): the playbook for a lane on 0.5.0, checks C1 and C2.
+
 ## said-next@0.5.0 - 2026-12-27
 
 Playbook: `upgrade/said-next-0.5.0.md` (rollout `said-next-0.5.0`, read-only checks C1-C4). It needs said 1.0.1 or later, as 0.4.0 did. Three things a project must act on: Node 22.13 or later (24 and up also fits), the image takes `SITE_URL` when it is built, and `zod` 4 and `next-mdx-remote` 6 are majors.
