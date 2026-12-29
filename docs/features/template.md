@@ -27,8 +27,8 @@
      A limit (first-load JavaScript, layout shift, response time) is a requirement with its number.
      A screen described part by part goes under the requirements as `### Screen <ID>`, by the stencil in
      `docs/ux/feature-ux-grammar.md`. -->
-- **R1 - [What is true once this is built, on which surfaces, with the rule that governs it, if any.]**
+- **REQ-PROJ01-01-list-has-a-search - [What is true once this is built, on which surfaces, with the rule that governs it, if any.]**
   - [ ] [On surface A the user does X and sees Y; surface B, the command, prints Z.]
   - [ ] [The near miss: what must not happen.]
-- **R2 - [The next end state, and where it shows.]**
+- **REQ-PROJ01-02-list-shows-the-owner - [The next end state, and where it shows.]**
   - [ ] [How a reader of this line alone checks it.]
