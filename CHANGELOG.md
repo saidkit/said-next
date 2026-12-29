@@ -2,6 +2,8 @@
 
 The releases of this Next.js SAID starter, newest first. A cloned project records which release it is based on in its `## Lane` block (`SAID.starter:`, beside `SAID.version:` for the said plugin); this file says what each release is.
 
+Renumbered 2026-12-29: release `1.N.P` is now `0.N.P`. A lane stamped with an old number sets `SAID.starter:` to the new one; nothing else changes.
+
 ## said-next@0.6.0 - 2026-12-29
 
 Playbook: `upgrade/said-next-0.6.0.md` (rollout `said-next-0.6.0`). It needs said 1.3.0 or later.
