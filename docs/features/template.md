@@ -18,8 +18,10 @@
 
 ## Requirements
 <!-- One line a requirement: the end state seen from outside, present tense, never how it is built, with every surface
-     where it shows (a page, a form, a route handler, the head of a page, a content file the author edits, a command). Then one to three acceptance lines,
-     each a thing to observe; every surface the requirement names is in one of them. A number is never reused; a later
+     where it shows (a page, a form, a route handler, the head of a page, a content file the author edits, a command). Then the line `Breaks when:`,
+     written before the build: what a user, a caller or the operator sees when it does not hold, the outcome that
+     green tests would most likely let through. Then one to three acceptance lines, each a thing to observe; every
+     surface the requirement names is in one of them. A number is never reused; a later
      requirement takes the next one.
      Name a surface exactly: a page by its route, how it renders (static, ISR with its interval, per request) and its
      loading, empty and error states; a route handler by its method, path, status and body; a content file by its folder
@@ -28,7 +30,9 @@
      A screen described part by part goes under the requirements as `### Screen <ID>`, by the stencil in
      `docs/ux/feature-ux-grammar.md`. -->
 - **REQ-PROJ01-01-list-has-a-search - [What is true once this is built, on which surfaces, with the rule that governs it, if any.]**
+  - Breaks when: [what this person then sees, gets or loses, in one line.]
   - [ ] [On surface A the user does X and sees Y; surface B, the command, prints Z.]
   - [ ] [The near miss: what must not happen.]
 - **REQ-PROJ01-02-list-shows-the-owner - [The next end state, and where it shows.]**
+  - Breaks when: [the outcome for a person, never the fault in the code.]
   - [ ] [How a reader of this line alone checks it.]
