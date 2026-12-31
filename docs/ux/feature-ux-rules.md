@@ -14,7 +14,7 @@ It is the read-target `add-task` / `architect` / `impl` consume to author task A
 screen-shape taxonomy + routing those skills would otherwise hardcode. The engine skill carries no
 rules of its own; it LOADs this registry (via `SC-STUB`, resolved from `SAID.docs-root:`) and cites
 rule ids. Rows are derived from this starter's existing contract (`docs/ux/feature-ux-checklist.md`,
-`docs/ux/README.md` archetypes, the `ADR-NEXT-*` set), not invented here.
+`docs/ux/README.md` archetypes, the `ADR-NEXT-S*` set), not invented here.
 
 ## Registry
 

@@ -11,8 +11,8 @@ SAID lane definition. Every path below is relative to this lane's root.
 - SAID.feature-spec: docs/features/<id>.md
 - SAID.task-log:     docs/features/<id>.tasks.md
 - SAID.working:      docs/working/<id>/
-- SAID.id-shape:     <FEAT><NN>-NEXT-<NN>
-- SAID.adr-prefix:   ADR-NEXT-*
+- SAID.id-shape:     <FEAT><NN>-<LANE>-<NN>
+- SAID.adr-prefix:   ADR-<LANE>-*
 - SAID.surface:      web
 - SAID.reviewers:    [web-ux]
 - SAID.commands:     cd web && make pre-commit
@@ -32,7 +32,7 @@ Start with **this file only**. Then load deeper context by task — see **Implem
 
 | Creating / Changing...                                              | Read First                                            |
 |---------------------------------------------------------------------|-------------------------------------------------------|
-| ADR landscape (index, relationships, naming)                        | `docs/adr/README.md`                                  |
+| ADR landscape (the starter's records, the lane's own, naming)       | `docs/adr/README.md`                                  |
 | Repo structure / where code goes                                    | `docs/adr/ADR-NEXT-S01-repository-structure.md`       |
 | Frontend stack (framework, validation, styling policy, data/state)  | `docs/adr/ADR-NEXT-S02-frontend-stack.md`             |
 | Feature internals (anatomy, naming, RSC boundary, imports)          | `docs/adr/ADR-NEXT-S03-feature-structure.md`          |
@@ -73,7 +73,8 @@ When this starter is stacked under a root orchestrator, the root owns progressiv
   - `features/` - the process's specs, task logs and templates (§ Process): read `README.md` for structure reference
   - `qa/feature-qa-checklist.md` - `R-GATE-*` definitions
   - `ux/` - screen UX shape (`README.md`), the UX review gate (`feature-ux-checklist.md`), the surface-contract registry (`feature-ux-rules.md`)
-  - `adr/ADR-NEXT-SXX-topic.md` - architecture decisions
+  - `adr/ADR-NEXT-SXX-topic.md` - STARTER ADRs, came with the starter
+  - `adr/ADR-<LANE>-00x-topic.md` - the lane's own ADRs
 
 ## Navigation Map
 
@@ -87,7 +88,7 @@ When this starter is stacked under a root orchestrator, the root owns progressiv
 | Styling layer           | `web/src/app/globals.css`        | touching styling                  |
 | File-based content      | `web/content/`                   | adding / editing MDX              |
 | Tests                   | beside the code (`*.test.ts`)    | writing / debugging tests         |
-| ADRs                    | `docs/adr/ADR-NEXT-XXX-topic.md` | an architectural decision         |
+| ADRs                    | `docs/adr/ADR-<LANE>-XXX-topic.md` | an architectural decision         |
 
 ## Development Commands
 

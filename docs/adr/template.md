@@ -1,4 +1,4 @@
-# ADR-NEXT-XXX: [Decision Title]
+# ADR-<LANE>-XXX: [Decision Title]
 
 **Date:** YYYY-MM-DD
 **Status:** Proposed | Accepted | Rejected | Deprecated
