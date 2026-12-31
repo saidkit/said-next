@@ -4,6 +4,18 @@ The releases of this Next.js SAID starter, newest first. A cloned project record
 
 Renumbered 2026-12-29: release `1.N.P` is now `0.N.P`. A lane stamped with an old number sets `SAID.starter:` to the new one; nothing else changes.
 
+## said-next@0.7.0 - 2026-12-31
+
+Playbook: `upgrade/said-next-0.7.0.md` (rollout `said-next-0.7.0`). It needs said 1.6.0 or later. A lane whose own records carry the starter's name renames them; said 1.6.0 blocks it until then.
+
+- `CLAUDE.md`: `SAID.adr-prefix: ADR-<LANE>-*`; the lines on where records lie name the two kinds apart.
+- `docs/adr/README.md`, `docs/adr/template.md`: the starter's records (`ADR-NEXT-S<NN>`) and the lane's own (`ADR-<LANE>-<NNN>`) are told apart.
+- `docs/features/template.md`, `template-tasks.md`: `<LANE>` stands where the starter's name stood.
+- `docs/ux/feature-ux-rules.md`: the starter's set is named `ADR-NEXT-S*`.
+- `docs/features/template.md`: a requirement carries the line `Breaks when:`, with what a person sees when it does not hold. Said 1.4.6 and later write it.
+- `CHANGELOG.md`: the note on the renumbered releases.
+- `upgrade/said-next-0.7.0.md` (new): the walk that renames a project's own records, checks C1 to C6.
+
 ## said-next@0.6.0 - 2026-12-29
 
 Playbook: `upgrade/said-next-0.6.0.md` (rollout `said-next-0.6.0`). It needs said 1.3.0 or later.
